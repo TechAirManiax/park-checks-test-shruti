@@ -45,7 +45,11 @@ textarea{min-height:70px}
 .item.done{border-color:#cfe7d4}
 .item p{font-size:15px;line-height:1.4;margin-bottom:10px}
 .item p i{color:var(--muted);font-style:normal;font-size:12px;margin-right:6px}
-.yn{display:flex;gap:8px}
+.yn{display:flex;gap:8px;flex-wrap:wrap}
+.yn.choice button{flex:1 1 140px}
+.s-ANYTIME{background:#e2eef8;color:var(--blue)}
+.remBox h2{color:#9a3d00}
+.remBox ul{margin:8px 0 6px 18px;font-size:15px;line-height:1.6}
 .yn button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:13px 6px;font:700 15px Poppins,Arial;cursor:pointer;color:var(--ink)}
 .yn button.on.y{background:var(--ok);border-color:var(--ok);color:#fff}
 .yn button.on.n{background:var(--red);border-color:var(--red);color:#fff}
@@ -261,6 +265,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   </div>
 </div>
 
+<div id="remModal" class="modal hide">
+  <div class="sheet remBox">
+    <h2>&#9888; Monthly checks pending</h2>
+    <ul id="remList"></ul>
+    <p class="muted" id="remDue"></p>
+    <button class="btn b-orange" onclick="closeReminder()">OK</button>
+  </div>
+</div>
+
 <div id="infoModal" class="modal hide">
   <div class="sheet">
     <div id="infoBody"></div>
@@ -333,7 +346,23 @@ function onPark() {
   var ls = lsGet('mxpc_staff');
   if (ls && list.some(function (s) { return s.id === ls; })) $('selStaff').value = ls;
   saveLocal();
+  checkReminder({ park: park }, 'park_' + park);
 }
+// v1.3.1: Monday reminder for monthly checks not done yet this month (once per device per day)
+async function checkReminder(q, tag) {
+  try {
+    var j = await api('reminders', q);
+    if (!j || !j.ok || !j.monday || !j.items.length) return;
+    var key = 'mxpc_rem_' + tag + '_' + j.date;
+    if (lsGet(key)) return;
+    S.remKey = key;
+    var multi = !q.park;
+    $('remList').innerHTML = j.items.map(function (x) { return '<li>' + (multi ? esc(x.parkName) + ': ' : '') + esc(x.name) + '</li>'; }).join('');
+    $('remDue').textContent = 'Due by ' + j.due + '.';
+    show('remModal');
+  } catch (e) {}
+}
+function closeReminder() { if (S.remKey) lsSet(S.remKey, '1'); hide('remModal'); }
 function saveLocal() { lsSet('mxpc_park', $('selPark').value); lsSet('mxpc_staff', $('selStaff').value); }
 function staffName(id) { var s = (S.boot.staff || []).filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
 function goHome() { stopScan(); stopGps(); S.scan = null; view('vHome'); }
@@ -406,7 +435,8 @@ async function onCode(code) {
     $('areaTitle').textContent = cp.name + ', ' + cp.parkName;
     $('areaSub').textContent = 'Pick the checklist you are doing now. Opening hours today ' + j.hours + '.';
     $('areaList').innerHTML = j.checklists.map(function (c, i) {
-      return '<div class="cl" onclick="openChecklist(' + i + ')"><div><b>' + esc(c.name) + '</b><div class="muted">' + esc(c.window ? 'On time ' + c.window : '') + '</div></div><span class="chip s-' + esc(c.status) + '">' + esc(statusText(c.status)) + '</span></div>';
+      var sub = c.status === 'ANYTIME' ? 'Fill in when needed' : (c.period ? 'Due ' + c.window : (c.window ? 'On time ' + c.window : ''));
+      return '<div class="cl" onclick="openChecklist(' + i + ')"><div><b>' + esc(c.name) + '</b><div class="muted">' + esc(sub) + '</div></div><span class="chip s-' + esc(c.status) + '">' + esc(chipText(c)) + '</span></div>';
     }).join('');
     view('vArea');
   } else {
@@ -414,8 +444,15 @@ async function onCode(code) {
   }
 }
 function statusText(s) {
-  return { DONE: 'Done', LATE: 'Done late', MISSED: 'Missed', OVERDUE: 'Overdue', OPEN: 'Due now', UPCOMING: 'Later' }[s] || s;
+  return { DONE: 'Done', LATE: 'Done late', MISSED: 'Missed', OVERDUE: 'Overdue', OPEN: 'Due now', UPCOMING: 'Later', ANYTIME: 'Any time' }[s] || s;
 }
+// v1.3.1: weekly and monthly checks show "This week" / "This month" while still open
+function chipText(c) {
+  if (c.period && c.status === 'OPEN') return c.period === 'WEEK' ? 'This week' : 'This month';
+  return statusText(c.status);
+}
+function promptText(it) { var i = String(it.prompt).indexOf('|'); return it.type === 'CHOICE' && i > -1 ? String(it.prompt).substring(0, i).trim() : it.prompt; }
+function choiceOpts(it) { var i = String(it.prompt).indexOf('|'); return i < 0 ? [] : String(it.prompt).substring(i + 1).split(';').map(function (x) { return x.trim(); }).filter(String); }
 
 // ---------------------------------------------------------------- checklist form
 function openChecklist(i) {
@@ -427,7 +464,7 @@ function openChecklist(i) {
   var html = '', lastSec = null;
   c.items.forEach(function (it) {
     if (it.section !== lastSec) { html += '<div class="sec">' + esc(it.section) + '</div>'; lastSec = it.section; }
-    html += '<div class="item" id="it_' + it.no + '"><p><i>' + it.no + '</i>' + esc(it.prompt) + '</p>' + inputFor(it) + '<div class="failbox hide" id="fb_' + it.no + '">' +
+    html += '<div class="item" id="it_' + it.no + '"><p><i>' + it.no + '</i>' + esc(promptText(it)) + '</p>' + inputFor(it) + '<div class="failbox hide" id="fb_' + it.no + '">' +
       '<button class="photoBtn" onclick="pickPhoto(\'' + it.no + '\')">Take photo</button><img id="th_' + it.no + '" class="thumb hide" alt="">' +
       '<label>Comment</label><textarea oninput="setC(\'' + it.no + '\',this.value)" placeholder="What is wrong and what you did"></textarea></div></div>';
   });
@@ -444,7 +481,22 @@ function inputFor(it) {
     return '<input type="number" inputmode="decimal" step="any" placeholder="Amount" oninput="setV(\'' + it.no + '\',this.value)">' +
       (it.type === 'NUMBERNA' ? '<div class="yn" style="margin-top:8px"><button class="na" onclick="setNA(\'' + it.no + '\',this)">Not in use (N/A)</button></div>' : '');
   }
+  // v1.3.1: new answer types
+  if (it.type === 'PHOTO') {
+    return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="pickPhoto(\'' + it.no + '\')">Take photo</button><img id="thp_' + it.no + '" class="thumb hide" alt="">';
+  }
+  if (it.type === 'DATE' || it.type === 'DATEOPT' || it.type === 'TIME' || it.type === 'DATETIME') {
+    var t = { DATE: 'date', DATEOPT: 'date', TIME: 'time', DATETIME: 'datetime-local' }[it.type];
+    return '<input type="' + t + '" oninput="setV(\'' + it.no + '\',this.value)" onchange="setV(\'' + it.no + '\',this.value)">';
+  }
+  if (it.type === 'CHOICE') {
+    return '<div class="yn choice" id="yn_' + it.no + '">' + choiceOpts(it).map(function (o, k) { return '<button class="y" onclick="setChoice(\'' + it.no + '\',' + k + ',this)">' + esc(o) + '</button>'; }).join('') + '</div>';
+  }
   return '<textarea placeholder="Type here" oninput="setV(\'' + it.no + '\',this.value)"></textarea>';
+}
+function setChoice(no, k, btn) {
+  var it = S.cl.items.filter(function (x) { return String(x.no) === String(no); })[0];
+  setA(no, choiceOpts(it)[k], btn);
 }
 function ans(no) { if (!S.answers[no]) S.answers[no] = {}; return S.answers[no]; }
 function setA(no, v, btn) {
@@ -475,7 +527,7 @@ function formProblems() {
   var missing = 0, needPhoto = 0;
   S.cl.items.forEach(function (it) {
     var a = S.answers[it.no] || {};
-    if (it.type !== 'TEXT' && !String(a.v || '').trim()) missing++;
+    if (it.type !== 'TEXT' && it.type !== 'DATEOPT' && !String(a.v || '').trim()) missing++;
     if (a.v === 'NO' && (!a.photo || !String(a.c || '').trim())) needPhoto++;
   });
   return { missing: missing, needPhoto: needPhoto };
@@ -506,7 +558,12 @@ $('photoInput').addEventListener('change', function () {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       var data = c.toDataURL('image/jpeg', 0.7);
       if (S.photoTarget === 'energy') { S.energy.photo = data; $('enThumb').src = data; show('enThumb'); }
-      else { ans(S.photoTarget).photo = data; var th = $('th_' + S.photoTarget); th.src = data; th.classList.remove('hide'); updateProg(); }
+      else {
+        var no = S.photoTarget, a = ans(no); a.photo = data;
+        var thp = $('thp_' + no), th = thp || $('th_' + no); th.src = data; th.classList.remove('hide');
+        if (thp) { a.v = 'PHOTO'; $('it_' + no).classList.add('done'); }
+        updateProg();
+      }
     };
     img.src = reader.result;
   };
@@ -653,6 +710,7 @@ async function doLogin() {
   closePin();
   S.mgrTab = 'dash';
   renderMgr();
+  checkReminder({ session: S.mgr.session }, 'mgr_' + sid);
   return null;
 }
 async function doSubmit() {
@@ -723,7 +781,9 @@ async function renderDash() {
 function toggleParkChecks(id) { S.dashOpen = S.dashOpen || {}; S.dashOpen[id] = !S.dashOpen[id]; drawDash(); }
 function parkProgress(p) {
   var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 };
-  p.items.forEach(function (it) { c[it.status] = (c[it.status] || 0) + 1; });
+  // v1.3.1: weekly (any day) and monthly checks are not counted in the % ; shown on their own line
+  var pc = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 }, per = 0;
+  p.items.forEach(function (it) { if (it.period) { per++; pc[it.status] = (pc[it.status] || 0) + 1; return; } c[it.status] = (c[it.status] || 0) + 1; });
   var done = c.DONE + c.LATE, missed = c.MISSED + c.OVERDUE, due = done + missed;
   // % done out of what is due so far: checks already done, plus checks whose due time has passed
   var pct = due ? Math.round(done * 100 / due) : null;
@@ -731,13 +791,14 @@ function parkProgress(p) {
   return '<div class="pbox"><div class="ptop"><span class="pct" style="color:' + col + '">' + (pct === null ? '--' : pct + '%') + '</span>' +
     '<span class="muted">' + (pct === null ? 'Nothing due yet' : done + ' of ' + due + ' due') + '</span></div>' +
     '<div class="pbar"><span style="width:' + (pct === null ? 0 : pct) + '%;background:' + col + '"></span></div>' +
-    '<div class="muted">' + c.DONE + ' on time . ' + c.LATE + ' late . ' + missed + ' missed . ' + c.OPEN + ' due now . ' + c.UPCOMING + ' to come</div></div>';
+    '<div class="muted">' + c.DONE + ' on time . ' + c.LATE + ' late . ' + missed + ' missed . ' + c.OPEN + ' due now . ' + c.UPCOMING + ' to come</div>' +
+    (per ? '<div class="muted">Weekly and monthly: ' + [[pc.DONE + pc.LATE, 'done'], [pc.OPEN + pc.UPCOMING, 'open'], [pc.MISSED + pc.OVERDUE, 'missed']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' . ') + '</div>' : '') + '</div>';
 }
 function drawDash() {
   var j = S.dashData;
   S.dashOpen = S.dashOpen || {};
   var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 }, fails = 0;
-  j.parks.forEach(function (p) { p.items.forEach(function (it) { c[it.status] = (c[it.status] || 0) + 1; fails += it.fails; }); });
+  j.parks.forEach(function (p) { p.items.forEach(function (it) { fails += it.fails; if (!it.period) c[it.status] = (c[it.status] || 0) + 1; }); });
   var openAlerts = j.alerts.filter(function (a) { return a.status === 'Open'; }).length;
   var h = '<div class="card"><div class="grid2"><div><label for="dDate">Date</label><input type="date" id="dDate" value="' + esc(j.date) + '" onchange="S.dashDate=this.value;renderDash()"></div>' +
     '<div><label>Show</label><select onchange="S.dashOnlyProblems=this.value===\'p\';drawDash()"><option value="a"' + (S.dashOnlyProblems ? '' : ' selected') + '>All checks</option><option value="p"' + (S.dashOnlyProblems ? ' selected' : '') + '>Problems only</option></select></div></div>' +
@@ -754,9 +815,9 @@ function drawDash() {
     var items = p.items.filter(function (it) { return !S.dashOnlyProblems || ['MISSED', 'OVERDUE', 'LATE'].indexOf(it.status) > -1 || it.fails || it.flags; });
     var open = !!S.dashOpen[p.id];
     var list = items.length ? items.map(function (it) {
-        var info = it.by ? esc(it.by) + ' at ' + esc(it.at) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo);
+        var info = it.by ? esc(it.by) + (it.period ? ' on ' : ' at ') + esc(it.at) : (it.period ? 'Due ' + esc(it.window) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo));
         return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="dot d-' + esc(it.status) + '"></span><div class="t"><b>' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
-          '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + (it.flags ? ' <span class="flag">Flagged</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(statusText(it.status)) + '</span></div>';
+          '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + (it.flags ? ' <span class="flag">Flagged</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(chipText(it)) + '</span></div>';
       }).join('') : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>';
     return '<div class="card' + (open ? ' wide' : '') + '"><h2>' + esc(p.name) + '</h2><p class="muted">Open ' + esc(p.open) + ' to ' + esc(p.close) + '</p>' +
       parkProgress(p) +
