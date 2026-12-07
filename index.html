@@ -73,6 +73,43 @@ textarea{min-height:70px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
 .tabs button{flex:0 0 auto;border:0;background:#fff;border-radius:12px;padding:10px 14px;font:600 14px Poppins,Arial;color:var(--blue);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .tabs button.on{background:var(--navy);color:#fff}
+/* v1.3.1: manager side panel (desktop), slide-in menu (phones) */
+.mgrWrap{display:flex;gap:16px;align-items:flex-start}
+.mgrNav{flex:0 0 200px;position:sticky;top:86px;background:#fff;border-radius:16px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.mgrNav .navh{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;padding:4px 12px 8px}
+.mgrNav button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:11px 12px;margin-bottom:2px;font:600 14px Poppins,Arial;color:var(--blue);cursor:pointer}
+.mgrNav button:hover{background:#eef3f7}
+.mgrNav button.on{background:var(--navy);color:#fff}
+.mgrNav .who{border-top:1px solid var(--line);margin-top:10px;padding:12px 12px 4px;font-size:13px;color:var(--ink)}
+.mgrNav .who small{display:block;color:var(--muted);font-size:11px}
+.mgrNav button.out{color:var(--red)}
+.mgrMain{flex:1;min-width:0}
+.menuBtn{display:none;border:0;background:var(--navy);color:#fff;border-radius:12px;padding:10px 16px;font:700 14px Poppins,Arial;cursor:pointer;margin-bottom:12px}
+.navShade{position:fixed;inset:0;background:rgba(7,46,67,.45);z-index:55}
+/* v1.3.1: park progress box on the dashboard */
+.pbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 4px;background:#fafbfc}
+.pbox .ptop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pbox .pct{font-size:24px;font-weight:800}
+.pbar{height:8px;background:#e9edf1;border-radius:6px;overflow:hidden;margin:6px 0}
+.pbar span{display:block;height:100%;border-radius:6px}
+.ptoggle{margin-top:6px}
+#mgrBody .parks{align-items:start;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+/* v1.3.1: compact park cards; an opened card takes two columns so its list stays readable */
+.parks .card{padding:12px;margin-bottom:0}
+.parks .card h2{font-size:15px;margin-bottom:2px}
+.parks .card > p.muted{font-size:12px}
+.parks .pbox{padding:8px 10px;margin:8px 0 2px}
+.parks .pbox .pct{font-size:18px}
+.parks .pbox .muted{font-size:11px}
+.parks .pbar{height:6px;margin:4px 0}
+.parks .ptoggle{font-size:13px;margin-top:4px}
+.parks .card.wide{grid-column:span 2}
+@media(max-width:700px){.parks .card.wide{grid-column:auto}}
+@media(max-width:700px){
+  .mgrNav{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:60;border-radius:0 16px 16px 0;overflow-y:auto;transform:translateX(-105%);transition:transform .2s}
+  .mgrNav.open{transform:none}
+  .menuBtn{display:inline-block}
+}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}
 .tile{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .tile b{display:block;font-size:24px;color:var(--navy)}
@@ -194,8 +231,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
   <!-- MANAGER -->
   <section id="vMgr" class="hide">
-    <div class="tabs" id="mgrTabs"></div>
-    <div id="mgrBody"></div>
+    <div class="mgrWrap">
+      <nav class="mgrNav" id="mgrNav"></nav>
+      <div class="mgrMain">
+        <button class="menuBtn" onclick="openNav()">&#9776; Menu</button>
+        <div id="mgrBody"></div>
+      </div>
+    </div>
+    <div id="navShade" class="navShade hide" onclick="closeNav()"></div>
   </section>
 
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
@@ -645,13 +688,19 @@ function openManager() {
 function roleRank(r) { return { JUNIOR: 1, MANAGER: 2, OPSHOD: 3, CLEVEL: 4 }[r] || 0; }
 function renderMgr() {
   view('vMgr');
+  closeNav();
   var tabs = [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']];
   if (roleRank(S.mgr.role) >= 3) tabs = tabs.concat([['staff', 'Staff'], ['cps', 'Check points'], ['settings', 'Settings']]);
-  $('mgrTabs').innerHTML = tabs.map(function (t) { return '<button class="' + (S.mgrTab === t[0] ? 'on' : '') + '" onclick="mgrTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
-    '<button onclick="logout()">Log out ' + esc(S.mgr.name.split(' ')[0]) + '</button>';
+  // v1.3.1: vertical side panel instead of tabs across the top
+  $('mgrNav').innerHTML = '<div class="navh">Manager</div>' +
+    tabs.map(function (t) { return '<button class="' + (S.mgrTab === t[0] ? 'on' : '') + '" onclick="mgrTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
+    '<div class="who">' + esc(S.mgr.name) + '<small>' + esc(ROLE_NAMES[S.mgr.role] || S.mgr.role) + '</small></div>' +
+    '<button class="out" onclick="logout()">Log out</button>';
   ({ dash: renderDash, alerts: renderAlerts, log: renderLog, staff: renderStaff, cps: renderCps, settings: renderSettings })[S.mgrTab]();
 }
 function mgrTab(t) { S.mgrTab = t; renderMgr(); }
+function openNav() { $('mgrNav').classList.add('open'); show('navShade'); }
+function closeNav() { $('mgrNav').classList.remove('open'); hide('navShade'); }
 function logout() { S.mgr = null; ssSet('mxpc_session', null); goHome(); }
 function mgrErr(j) {
   if (!S.mgr) { $('mgrBody').innerHTML = '<div class="err">' + esc(j.error) + '</div>'; setTimeout(function () { askPin('login'); }, 600); return; }
@@ -662,15 +711,36 @@ var dashTimer = null;
 async function renderDash() {
   if (dashTimer) { clearTimeout(dashTimer); dashTimer = null; }
   var day = S.dashDate || todayDubai();
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  if (!S.dashData || S.dashData.date !== day) $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
   var j = await api('dashboard', { session: S.mgr ? S.mgr.session : '', date: day });
   if (!j.ok) { mgrErr(j); return; }
   if (S.mgrTab !== 'dash') return;
+  S.dashData = j;
+  drawDash();
+  if (j.date === j.today) dashTimer = setTimeout(function () { if (S.mgrTab === 'dash' && !$('vMgr').classList.contains('hide')) renderDash(); }, 60000);
+}
+// v1.3.1: park cards start closed with a progress box; "Show checks" opens the list
+function toggleParkChecks(id) { S.dashOpen = S.dashOpen || {}; S.dashOpen[id] = !S.dashOpen[id]; drawDash(); }
+function parkProgress(p) {
+  var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 };
+  p.items.forEach(function (it) { c[it.status] = (c[it.status] || 0) + 1; });
+  var done = c.DONE + c.LATE, missed = c.MISSED + c.OVERDUE, due = done + missed;
+  // % done out of what is due so far: checks already done, plus checks whose due time has passed
+  var pct = due ? Math.round(done * 100 / due) : null;
+  var col = pct === null ? '#c5ccd3' : (pct >= 90 ? 'var(--ok)' : (pct >= 70 ? 'var(--amber)' : 'var(--red)'));
+  return '<div class="pbox"><div class="ptop"><span class="pct" style="color:' + col + '">' + (pct === null ? '--' : pct + '%') + '</span>' +
+    '<span class="muted">' + (pct === null ? 'Nothing due yet' : done + ' of ' + due + ' due') + '</span></div>' +
+    '<div class="pbar"><span style="width:' + (pct === null ? 0 : pct) + '%;background:' + col + '"></span></div>' +
+    '<div class="muted">' + c.DONE + ' on time . ' + c.LATE + ' late . ' + missed + ' missed . ' + c.OPEN + ' due now . ' + c.UPCOMING + ' to come</div></div>';
+}
+function drawDash() {
+  var j = S.dashData;
+  S.dashOpen = S.dashOpen || {};
   var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 }, fails = 0;
   j.parks.forEach(function (p) { p.items.forEach(function (it) { c[it.status] = (c[it.status] || 0) + 1; fails += it.fails; }); });
   var openAlerts = j.alerts.filter(function (a) { return a.status === 'Open'; }).length;
   var h = '<div class="card"><div class="grid2"><div><label for="dDate">Date</label><input type="date" id="dDate" value="' + esc(j.date) + '" onchange="S.dashDate=this.value;renderDash()"></div>' +
-    '<div><label>Show</label><select onchange="S.dashOnlyProblems=this.value===\'p\';renderDash()"><option value="a"' + (S.dashOnlyProblems ? '' : ' selected') + '>All checks</option><option value="p"' + (S.dashOnlyProblems ? ' selected' : '') + '>Problems only</option></select></div></div>' +
+    '<div><label>Show</label><select onchange="S.dashOnlyProblems=this.value===\'p\';drawDash()"><option value="a"' + (S.dashOnlyProblems ? '' : ' selected') + '>All checks</option><option value="p"' + (S.dashOnlyProblems ? ' selected' : '') + '>Problems only</option></select></div></div>' +
     '<p class="muted" style="margin-top:8px">' + (j.date === j.today ? 'Live at ' + esc(j.now) + ', refreshes every minute. ' : '') + 'Season mode ' + esc(j.season) + '.</p></div>';
   h += '<div class="tiles">' +
     '<div class="tile green"><b>' + c.DONE + '</b><small>On time</small></div>' +
@@ -682,19 +752,20 @@ async function renderDash() {
   h += '<div class="parks">' + j.parks.map(function (p) {
     if (p.closed) return '<div class="card"><h2>' + esc(p.name) + '</h2><p class="muted">Closed on this day.</p></div>';
     var items = p.items.filter(function (it) { return !S.dashOnlyProblems || ['MISSED', 'OVERDUE', 'LATE'].indexOf(it.status) > -1 || it.fails || it.flags; });
-    var pc = { DONE: 0, total: p.items.length };
-    p.items.forEach(function (it) { if (it.status === 'DONE') pc.DONE++; });
-    return '<div class="card"><h2>' + esc(p.name) + '</h2><p class="muted">Open ' + esc(p.open) + ' to ' + esc(p.close) + '. ' + pc.DONE + ' of ' + pc.total + ' on time.</p>' +
-      (items.length ? items.map(function (it) {
+    var open = !!S.dashOpen[p.id];
+    var list = items.length ? items.map(function (it) {
         var info = it.by ? esc(it.by) + ' at ' + esc(it.at) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo);
         return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="dot d-' + esc(it.status) + '"></span><div class="t"><b>' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
           '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + (it.flags ? ' <span class="flag">Flagged</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(statusText(it.status)) + '</span></div>';
-      }).join('') : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>') + '</div>';
+      }).join('') : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>';
+    return '<div class="card' + (open ? ' wide' : '') + '"><h2>' + esc(p.name) + '</h2><p class="muted">Open ' + esc(p.open) + ' to ' + esc(p.close) + '</p>' +
+      parkProgress(p) +
+      '<button class="link ptoggle" onclick="toggleParkChecks(\'' + esc(p.id) + '\')">' + (open ? '&#9662; Hide checks' : '&#9656; Show checks') + ' (' + items.length + ')</button>' +
+      (open ? '<div style="margin-top:8px">' + list + '</div>' : '') + '</div>';
   }).join('') + '</div>';
   var al = j.alerts.filter(function (a) { return a.status === 'Open'; }).slice(0, 15);
   h += '<div class="card"><h2>Open alerts</h2>' + (al.length ? al.map(alertHtml).join('') : '<p class="muted">None.</p>') + '</div>';
   $('mgrBody').innerHTML = h;
-  if (j.date === j.today) dashTimer = setTimeout(function () { if (S.mgrTab === 'dash' && !$('vMgr').classList.contains('hide')) renderDash(); }, 60000);
 }
 function alertHtml(a) {
   var typeName = { CHECK_FAIL: 'Check failed', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' }[a.type] || a.type;
@@ -807,11 +878,12 @@ async function renderCps() {
   var parkOpts = j.parks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
   var typeOpts = Object.keys(CP_TYPES).map(function (t) { return '<option value="' + t + '">' + CP_TYPES[t] + '</option>'; }).join('');
   var h = '<div class="card"><h2 id="cpHead">Add check point</h2><input type="hidden" id="cpId">' +
-    '<div class="grid2"><div><label for="cpPark">Park</label><select id="cpPark">' + parkOpts + '</select></div><div><label for="cpType">Type</label><select id="cpType" onchange="cpTypeChange()">' + typeOpts + '</select></div></div>' +
+    '<div class="grid2"><div><label for="cpPark">Park</label><select id="cpPark" onchange="cpPreview()">' + parkOpts + '</select></div><div><label for="cpType">Type</label><select id="cpType" onchange="cpTypeChange()">' + typeOpts + '</select></div></div>' +
     '<label for="cpName">Name (as staff will see it, e.g. AC 3 Court left)</label><input id="cpName">' +
     '<div id="cpLists"><label>Checklists done here</label>' + j.checklists.map(function (c) { return '<label style="text-transform:none;font-size:14px;color:var(--ink);font-weight:500"><input type="checkbox" class="cpl" value="' + esc(c.id) + '" style="width:auto"> ' + esc(c.name) + '</label>'; }).join('') + '</div>' +
     '<div id="cpEditOnly" class="hide"><label for="cpActive">Active</label><select id="cpActive"><option>Yes</option><option>No</option></select></div>' +
-    '<button class="btn b-orange" onclick="saveCp()">Save</button><button class="link" onclick="renderCps()">Clear</button></div>';
+    '<div id="cpNote" class="okmsg"></div>' +
+    '<button class="btn b-orange" onclick="saveCp()">Save</button><button class="link" id="cpClear" onclick="renderCps()">Clear</button></div>';
   j.parks.forEach(function (p) {
     var rows = j.rows.filter(function (r) { return r.park === p.id; });
     h += '<div class="card"><h2>' + esc(p.name) + ' (' + rows.length + ')</h2><button class="btn b-navy" onclick="printCodes(\'' + esc(p.id) + '\')">Print all active codes</button><div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Name</th><th>Type</th><th>Active</th><th></th></tr>' +
@@ -821,7 +893,17 @@ async function renderCps() {
   $('mgrBody').innerHTML = h;
   cpTypeChange();
 }
-function cpTypeChange() { if ($('cpType').value === 'AREA') show('cpLists'); else hide('cpLists'); }
+function cpTypeChange() { if ($('cpType').value === 'AREA') show('cpLists'); else hide('cpLists'); cpPreview(); }
+// v1.3.1: show the ID a new point will get, so a wrong park or type is seen before saving
+function cpNextId(park, type) {
+  var prefix = park + '-' + type + '-', nmax = 0;
+  (S.cpData.rows || []).forEach(function (x) { if (String(x.id).indexOf(prefix) === 0) nmax = Math.max(nmax, parseInt(String(x.id).substring(prefix.length), 10) || 0); });
+  return prefix + (nmax + 1 < 10 ? '0' : '') + (nmax + 1);
+}
+function cpPreview() {
+  if ($('cpId').value) return;
+  $('cpNote').innerHTML = 'This will create <b>' + esc(cpNextId($('cpPark').value, $('cpType').value)) + '</b> in ' + esc($('cpPark').options[$('cpPark').selectedIndex] ? $('cpPark').options[$('cpPark').selectedIndex].text : '') + '.';
+}
 function editCp(id) {
   var r = S.cpData.rows.filter(function (x) { return x.id === id; })[0];
   $('cpHead').textContent = 'Edit ' + r.name;
@@ -829,6 +911,10 @@ function editCp(id) {
   var lists = String(r.checklists || '').split(',');
   Array.prototype.forEach.call(document.querySelectorAll('.cpl'), function (b) { b.checked = lists.indexOf(b.value) > -1; });
   show('cpEditOnly'); cpTypeChange();
+  // v1.3.1: park and type are fixed once a point exists (its ID is built from them)
+  $('cpPark').disabled = true; $('cpType').disabled = true;
+  $('cpNote').innerHTML = 'Editing <b>' + esc(r.id) + '</b>. Park and type can\'t be changed. To move a point, set it to inactive and add a new one.';
+  $('cpClear').textContent = 'Cancel edit';
   window.scrollTo(0, 0);
 }
 async function saveCp() {
