@@ -65,6 +65,10 @@ textarea{min-height:70px}
 .s-DONE{background:#e3f4e6;color:#1e6b34}.s-LATE{background:#fff3d1;color:#7a5800}.s-MISSED{background:#fde3e1;color:#a0170c}
 .s-OVERDUE{background:#ffe2cc;color:#9a3d00}.s-OPEN{background:#e2eef8;color:var(--blue)}.s-UPCOMING{background:#eef0f2;color:#6b7785}
 /* pin */
+#sigPad{width:100%;height:220px;border:2px dashed #9aa7b2;border-radius:12px;background:#fff;touch-action:none;display:block;margin:10px 0}
+.sigImg{max-width:100%;max-height:120px;border:1px solid #d6dde3;border-radius:8px;margin-top:8px;background:#fff}
+.seg{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}.seg button{flex:1;min-width:90px;padding:10px;border-radius:10px;border:1px solid #d6dde3;background:#fff;font:600 14px Poppins,Arial;color:var(--navy,#0b2a3c);cursor:pointer}.seg button.on{background:var(--navy,#0b2a3c);color:#fff;border-color:transparent}
+.soon{border:2px dashed #d6dde3;border-radius:12px;padding:28px 16px;text-align:center;margin-top:6px}.soon b{font-size:17px}
 .modal{position:fixed;inset:0;background:rgba(7,46,67,.6);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet{background:#fff;border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:460px;max-height:92vh;overflow:auto}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:20px}}
@@ -100,6 +104,9 @@ textarea{min-height:70px}
 #mgrBody .parks{align-items:start;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 /* v1.3.1: compact park cards; an opened card takes two columns so its list stays readable */
 .parks .card{padding:12px;margin-bottom:0}
+.parks .pcard{padding:0;overflow:hidden}.pcard .pbd{padding:4px 12px 12px}
+.phd{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}.phd h2{color:#fff!important;margin:0!important;font-size:15px}.phd small{font-size:12px;opacity:.88}
+.pbadge{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font:800 11px Poppins,Arial;letter-spacing:.3px}
 .parks .card h2{font-size:15px;margin-bottom:2px}
 .parks .card > p.muted{font-size:12px}
 .parks .pbox{padding:8px 10px;margin:8px 0 2px}
@@ -122,6 +129,7 @@ textarea{min-height:70px}
 .parks{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .prow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 .prow:last-child{border-bottom:0}
+.grp{border-top:1px solid var(--line)}.gh{display:flex;align-items:center;gap:8px;padding:10px 2px;cursor:pointer;font-size:14px}.gh .ga{width:12px;color:var(--muted)}.gh .gn{flex:1;font-weight:700;color:var(--ink)}.gh .gc{font-size:12px;color:var(--muted)}.gp{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#fdecea;color:var(--red)}.gb{padding:0 0 6px 20px}
 .dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;margin-top:4px}
 .d-DONE{background:var(--ok)}.d-LATE{background:var(--amber)}.d-MISSED{background:var(--red)}.d-OVERDUE{background:#f06a00}.d-OPEN{background:var(--blue)}.d-UPCOMING{background:#c5ccd3}
 .prow .t{flex:1}.prow .t b{display:block;font-weight:600;color:var(--ink)}
@@ -248,7 +256,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.3.1 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.3.2 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -274,6 +282,16 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   </div>
 </div>
 
+<div id="sigModal" class="modal hide">
+  <div class="sheet">
+    <h2>Sign here</h2>
+    <p class="muted" id="sigText"></p>
+    <canvas id="sigPad"></canvas>
+    <div class="grid2"><button class="btn b-light" onclick="sigClear()">Clear</button><button class="btn b-light" onclick="hide('sigModal')">Cancel</button></div>
+    <button class="btn b-orange" style="margin-top:8px" onclick="sigDone()">Done</button>
+  </div>
+</div>
+
 <div id="infoModal" class="modal hide">
   <div class="sheet">
     <div id="infoBody"></div>
@@ -283,7 +301,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.3.1-TEST';
+var VERSION = '1.3.2-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -485,6 +503,10 @@ function inputFor(it) {
   if (it.type === 'PHOTO') {
     return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="pickPhoto(\'' + it.no + '\')">Take photo</button><img id="thp_' + it.no + '" class="thumb hide" alt="">';
   }
+  // v1.3.2: signature on screen, saved as an image
+  if (it.type === 'SIGNATURE') {
+    return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="openSig(\'' + it.no + '\')">Tap to sign</button><img id="sig_' + it.no + '" class="sigImg hide" alt="Signature">';
+  }
   if (it.type === 'DATE' || it.type === 'DATEOPT' || it.type === 'TIME' || it.type === 'DATETIME') {
     var t = { DATE: 'date', DATEOPT: 'date', TIME: 'time', DATETIME: 'datetime-local' }[it.type];
     return '<input type="' + t + '" oninput="setV(\'' + it.no + '\',this.value)" onchange="setV(\'' + it.no + '\',this.value)">';
@@ -497,6 +519,38 @@ function inputFor(it) {
 function setChoice(no, k, btn) {
   var it = S.cl.items.filter(function (x) { return String(x.no) === String(no); })[0];
   setA(no, choiceOpts(it)[k], btn);
+}
+// v1.3.2: signature pad
+function openSig(no) {
+  S.sigNo = no; S.sigInk = false;
+  var it = S.cl.items.filter(function (x) { return String(x.no) === String(no); })[0];
+  $('sigText').textContent = it ? promptText(it) : '';
+  show('sigModal');
+  var c = $('sigPad'), r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  c.width = Math.round(r.width * k); c.height = Math.round(r.height * k);
+  var g = c.getContext('2d');
+  g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, r.width, r.height);
+  g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0b2a3c';
+  if (!c._wired) {
+    c._wired = true;
+    var pos = function (e) { var b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    c.addEventListener('pointerdown', function (e) { e.preventDefault(); c.setPointerCapture(e.pointerId); S.sigDraw = true; var p = pos(e); var gg = c.getContext('2d'); gg.beginPath(); gg.moveTo(p.x, p.y); gg.lineTo(p.x + 0.1, p.y + 0.1); gg.stroke(); S.sigInk = true; });
+    c.addEventListener('pointermove', function (e) { if (!S.sigDraw) return; e.preventDefault(); var p = pos(e); var gg = c.getContext('2d'); gg.lineTo(p.x, p.y); gg.stroke(); });
+    var end = function () { S.sigDraw = false; };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('pointerleave', end);
+  }
+}
+function sigClear() { var c = $('sigPad'), g = c.getContext('2d'), r = c.getBoundingClientRect(); g.fillStyle = '#fff'; g.fillRect(0, 0, r.width, r.height); g.beginPath(); S.sigInk = false; }
+function sigDone() {
+  if (!S.sigInk) { alert('Please sign in the box first.'); return; }
+  var c = $('sigPad'), out = document.createElement('canvas'), w = Math.min(c.width, 800), h = Math.round(c.height * w / c.width);
+  out.width = w; out.height = h; out.getContext('2d').drawImage(c, 0, 0, w, h);
+  var data = out.toDataURL('image/png');
+  var no = S.sigNo, a = ans(no); a.photo = data; a.v = 'SIGNED';
+  var im = $('sig_' + no); im.src = data; im.classList.remove('hide');
+  var sb = $('it_' + no).querySelector('.photoBtn'); if (sb) sb.textContent = 'Signed. Tap to sign again';
+  $('it_' + no).classList.add('done');
+  hide('sigModal'); updateProg();
 }
 function ans(no) { if (!S.answers[no]) S.answers[no] = {}; return S.answers[no]; }
 function setA(no, v, btn) {
@@ -743,20 +797,32 @@ function openManager() {
   if (S.mgr) { renderMgr(); return; }
   askPin('login');
 }
-function roleRank(r) { return { JUNIOR: 1, MANAGER: 2, OPSHOD: 3, CLEVEL: 4 }[r] || 0; }
+function roleRank(r) { return { JUNIOR: 1, MANAGER: 2, HSE: 2, ACCOUNTS: 2, OPSHOD: 3, CLEVEL: 4 }[r] || 0; }
 function renderMgr() {
   view('vMgr');
   closeNav();
   var tabs = [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']];
-  if (roleRank(S.mgr.role) >= 3) tabs = tabs.concat([['staff', 'Staff'], ['cps', 'Check points'], ['settings', 'Settings']]);
+  if (S.mgr.role === 'HSE' || S.mgr.role === 'ACCOUNTS') tabs.push(['office', 'Office checks']);
+  if (roleRank(S.mgr.role) >= 3) tabs = tabs.concat([['staff', 'Staff'], ['cps', 'Check points'], ['office', 'Office checks'], ['settings', 'Settings']]);
   // v1.3.1: vertical side panel instead of tabs across the top
   $('mgrNav').innerHTML = '<div class="navh">Manager</div>' +
     tabs.map(function (t) { return '<button class="' + (S.mgrTab === t[0] ? 'on' : '') + '" onclick="mgrTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
     '<div class="who">' + esc(S.mgr.name) + '<small>' + esc(ROLE_NAMES[S.mgr.role] || S.mgr.role) + '</small></div>' +
     '<button class="out" onclick="logout()">Log out</button>';
-  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, staff: renderStaff, cps: renderCps, settings: renderSettings })[S.mgrTab]();
+  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, staff: renderStaff, cps: renderCps, office: renderOffice, settings: renderSettings })[S.mgrTab]();
 }
 function mgrTab(t) { S.mgrTab = t; renderMgr(); }
+// v1.3.2: Office checks (CCTV, Admin, Accounts). Placeholder only, on hold until Martin decides what goes in.
+var OFFICE_TABS = [['cctv', 'CCTV'], ['admin', 'Admin'], ['accounts', 'Accounts']];
+function renderOffice() {
+  // HSE sees CCTV, Accounts sees Admin and Accounts, Ops HOD and C-level see all three
+  var mine = OFFICE_TABS.filter(function (t) { return S.mgr.role === 'HSE' ? t[0] === 'cctv' : (S.mgr.role === 'ACCOUNTS' ? t[0] !== 'cctv' : true); });
+  if (!mine.some(function (t) { return t[0] === S.officeTab; })) S.officeTab = mine[0][0];
+  var name = OFFICE_TABS.filter(function (t) { return t[0] === S.officeTab; })[0][1];
+  $('mgrBody').innerHTML = '<div class="card"><h2>Office checks</h2>' +
+    '<div class="seg">' + mine.map(function (t) { return '<button class="' + (S.officeTab === t[0] ? 'on' : '') + '" onclick="S.officeTab=\'' + t[0] + '\';renderOffice()">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="soon"><b>' + name + ' checks</b><p class="muted">Coming soon. These checklists will be added here.</p></div></div>';
+}
 function openNav() { $('mgrNav').classList.add('open'); show('navShade'); }
 function closeNav() { $('mgrNav').classList.remove('open'); hide('navShade'); }
 function logout() { S.mgr = null; ssSet('mxpc_session', null); goHome(); }
@@ -778,7 +844,40 @@ async function renderDash() {
   if (j.date === j.today) dashTimer = setTimeout(function () { if (S.mgrTab === 'dash' && !$('vMgr').classList.contains('hide')) renderDash(); }, 60000);
 }
 // v1.3.1: park cards start closed with a progress box; "Show checks" opens the list
+// v1.3.2: checks inside a park are grouped by check point type. Groups with a problem open by themselves.
+var CHECK_GROUPS = [['AC', 'AC controllers'], ['ZONE', 'Zones'], ['FRIDGE', 'Fridges'], ['FREEZER', 'Freezers'], ['EXIT', 'Exits'], ['CHECKLIST', 'Checklists'], ['PERIOD', 'Weekly and monthly']];
+function checkGroup(it) {
+  if (it.period) return 'PERIOD';
+  if (it.kind === 'ENERGY') { var m = it.type || (String(it.name).match(/\(([A-Z]+)\)$/) || [])[1]; return m || 'AC'; }
+  return 'CHECKLIST';
+}
+function groupedChecks(parkId, items, rowHtml) {
+  S.grpOpen = S.grpOpen || {};
+  return CHECK_GROUPS.map(function (g) {
+    var gi = items.filter(function (it) { return checkGroup(it) === g[0]; });
+    if (!gi.length) return '';
+    var done = gi.filter(function (it) { return it.status === 'DONE' || it.status === 'LATE'; }).length;
+    var probs = gi.filter(function (it) { return it.status === 'MISSED' || it.status === 'OVERDUE' || it.fails || it.flags; }).length;
+    var key = parkId + '|' + g[0];
+    var open = S.grpOpen.hasOwnProperty(key) ? S.grpOpen[key] : probs > 0;
+    var count = g[0] === 'PERIOD' ? done + ' done . ' + (gi.length - done) + ' open' : done + ' of ' + gi.length + ' done';
+    return '<div class="grp"><div class="gh" onclick="toggleGroup(\'' + esc(key) + '\',' + (open ? 1 : 0) + ')"><span class="ga">' + (open ? '&#9662;' : '&#9656;') + '</span><span class="gn">' + g[1] + '</span><span class="gc">' + count + '</span>' +
+      (probs ? '<span class="gp">' + probs + ' problem' + (probs > 1 ? 's' : '') + '</span>' : '') + '</div>' + (open ? '<div class="gb">' + gi.map(rowHtml).join('') + '</div>' : '') + '</div>';
+  }).join('');
+}
+function toggleGroup(key, wasOpen) { S.grpOpen = S.grpOpen || {}; S.grpOpen[key] = !wasOpen; drawDash(); }
 function toggleParkChecks(id) { S.dashOpen = S.dashOpen || {}; S.dashOpen[id] = !S.dashOpen[id]; drawDash(); }
+// v1.3.2: each park has its own colour, so the cards are easy to tell apart
+var PARK_COLORS = { AQ: '#185FA5', JM: '#0F6E56', AC: '#534AB7', AD: '#993C1D', MM: '#993556', YM: '#854F0B', NAS: '#3B6D11', MC: '#444441', SM: '#A32D2D' };
+var EXTRA_COLORS = ['#0C447C', '#085041', '#3C3489', '#712B13', '#72243E', '#633806', '#27500A'];
+function parkColor(id) {
+  if (PARK_COLORS[id]) return PARK_COLORS[id];
+  var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
+  return EXTRA_COLORS[h % EXTRA_COLORS.length];
+}
+function parkHead(p, sub) {
+  return '<div class="phd" style="background:' + parkColor(p.id) + '"><span class="pbadge">' + esc(p.id) + '</span><div><h2>' + esc(p.name) + '</h2><small>' + sub + '</small></div></div>';
+}
 function parkProgress(p) {
   var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 };
   // v1.3.1: weekly (any day) and monthly checks are not counted in the % ; shown on their own line
@@ -790,7 +889,7 @@ function parkProgress(p) {
   var col = pct === null ? '#c5ccd3' : (pct >= 90 ? 'var(--ok)' : (pct >= 70 ? 'var(--amber)' : 'var(--red)'));
   return '<div class="pbox"><div class="ptop"><span class="pct" style="color:' + col + '">' + (pct === null ? '--' : pct + '%') + '</span>' +
     '<span class="muted">' + (pct === null ? 'Nothing due yet' : done + ' of ' + due + ' due') + '</span></div>' +
-    '<div class="pbar"><span style="width:' + (pct === null ? 0 : pct) + '%;background:' + col + '"></span></div>' +
+    '<div class="pbar"><span style="width:' + (pct === null ? 0 : pct) + '%;background:' + parkColor(p.id) + '"></span></div>' +
     '<div class="muted">' + c.DONE + ' on time . ' + c.LATE + ' late . ' + missed + ' missed . ' + c.OPEN + ' due now . ' + c.UPCOMING + ' to come</div>' +
     (per ? '<div class="muted">Weekly and monthly: ' + [[pc.DONE + pc.LATE, 'done'], [pc.OPEN + pc.UPCOMING, 'open'], [pc.MISSED + pc.OVERDUE, 'missed']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' . ') + '</div>' : '') + '</div>';
 }
@@ -811,18 +910,18 @@ function drawDash() {
     '<div class="tile red"><b>' + fails + '</b><small>Failed items</small></div>' +
     '<div class="tile red"><b>' + openAlerts + '</b><small>Open alerts</small></div></div>';
   h += '<div class="parks">' + j.parks.map(function (p) {
-    if (p.closed) return '<div class="card"><h2>' + esc(p.name) + '</h2><p class="muted">Closed on this day.</p></div>';
+    if (p.closed) return '<div class="card pcard">' + parkHead(p, 'Closed on this day') + '</div>';
     var items = p.items.filter(function (it) { return !S.dashOnlyProblems || ['MISSED', 'OVERDUE', 'LATE'].indexOf(it.status) > -1 || it.fails || it.flags; });
     var open = !!S.dashOpen[p.id];
-    var list = items.length ? items.map(function (it) {
+    var list = items.length ? groupedChecks(p.id, items, function (it) {
         var info = it.by ? esc(it.by) + (it.period ? ' on ' : ' at ') + esc(it.at) : (it.period ? 'Due ' + esc(it.window) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo));
         return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="dot d-' + esc(it.status) + '"></span><div class="t"><b>' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
           '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + (it.flags ? ' <span class="flag">Flagged</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(chipText(it)) + '</span></div>';
-      }).join('') : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>';
-    return '<div class="card' + (open ? ' wide' : '') + '"><h2>' + esc(p.name) + '</h2><p class="muted">Open ' + esc(p.open) + ' to ' + esc(p.close) + '</p>' +
+      }) : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>';
+    return '<div class="card pcard' + (open ? ' wide' : '') + '">' + parkHead(p, 'Open ' + esc(p.open) + ' to ' + esc(p.close)) + '<div class="pbd">' +
       parkProgress(p) +
       '<button class="link ptoggle" onclick="toggleParkChecks(\'' + esc(p.id) + '\')">' + (open ? '&#9662; Hide checks' : '&#9656; Show checks') + ' (' + items.length + ')</button>' +
-      (open ? '<div style="margin-top:8px">' + list + '</div>' : '') + '</div>';
+      (open ? '<div style="margin-top:8px">' + list + '</div>' : '') + '</div></div>';
   }).join('') + '</div>';
   var al = j.alerts.filter(function (a) { return a.status === 'Open'; }).slice(0, 15);
   h += '<div class="card"><h2>Open alerts</h2>' + (al.length ? al.map(alertHtml).join('') : '<p class="muted">None.</p>') + '</div>';
@@ -876,7 +975,7 @@ async function showSub(id) {
     (s.distance ? ' ' + esc(s.distance) + ' m from the park centre.' : '') + '</p>' + (s.flags ? '<div class="err">' + esc(s.flags) + '</div>' : '');
   if (j.answers.length) {
     h += '<table class="tbl" style="margin-top:10px">' + j.answers.map(function (a) {
-      return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.prompt) + (a.comment ? '<div class="muted">' + esc(a.comment) + '</div>' : '') + (a.photo ? '<div><a href="' + esc(a.photo) + '" target="_blank">Photo</a></div>' : '') + '</td><td' + (a.result === 'FAIL' ? ' class="flag"' : '') + '>' + esc(a.answer) + '</td></tr>';
+      return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.prompt) + (a.comment ? '<div class="muted">' + esc(a.comment) + '</div>' : '') + (a.photo ? '<div><button class="link" onclick="viewImg(\'' + esc(s.id) + '\',\'' + esc(a.no) + '\',this)">' + (a.answer === 'Signed' ? 'View signature' : 'View photo') + '</button></div>' : '') + '</td><td' + (a.result === 'FAIL' ? ' class="flag"' : '') + '>' + esc(a.answer) + '</td></tr>';
     }).join('') + '</table>';
   }
   if (j.energy) {
@@ -884,13 +983,26 @@ async function showSub(id) {
     var rows = [['Type', e.Type], ['AC', e['AC State']], ['Setpoint C', e['Setpoint C']], ['Customers in', e['Customers In']], ['Reason off', e['Off Reason']], ['Temperature C', e['Temperature C']],
       ['Lights off', e['Lights Off']], ['Equipment off', e['Equipment Off']], ['AC all off', e['AC All Off']], ['Result', e.Result], ['Alert', e.Alert], ['Comment', e.Comment]].filter(function (r) { return r[1]; });
     h += '<table class="tbl" style="margin-top:10px">' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
-      (e['Photo URL'] ? '<p><a href="' + esc(e['Photo URL']) + '" target="_blank">Photo</a></p>' : '');
+      (e.hasPhoto ? '<p><button class="link" onclick="viewImg(\'' + esc(s.id) + '\',\'energy\',this)">View photo</button></p>' : '');
   }
   $('infoBody').innerHTML = h;
 }
 
+// v1.3.2: photos and signatures open inside the portal (PIN-protected), not as Drive links
+async function viewImg(subId, item, btn) {
+  var box = btn.parentNode.querySelector('.imgView');
+  if (box) { box.remove(); return; }
+  btn.disabled = true;
+  var j = await api('image', { session: S.mgr.session, subId: subId, item: item });
+  btn.disabled = false;
+  var d = document.createElement('div'); d.className = 'imgView';
+  if (!j.ok) { d.innerHTML = '<div class="err">' + esc(j.error) + '</div>'; }
+  else { var im = document.createElement('img'); im.src = j.dataUrl; im.className = 'sigImg'; im.style.maxHeight = '320px'; d.appendChild(im); }
+  btn.parentNode.appendChild(d);
+}
+
 // ---------------------------------------------------------------- staff
-var ROLE_NAMES = { JUNIOR: 'Junior (checks only)', MANAGER: 'Park manager', OPSHOD: 'Ops HOD', CLEVEL: 'C-level' };
+var ROLE_NAMES = { JUNIOR: 'Junior (checks only)', MANAGER: 'Park manager', HSE: 'Office staff (HSE)', ACCOUNTS: 'Office staff (Accounts)', OPSHOD: 'Ops HOD', CLEVEL: 'C-level' };
 async function renderStaff() {
   $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
   var j = await api('staffList', { session: S.mgr ? S.mgr.session : '' });
