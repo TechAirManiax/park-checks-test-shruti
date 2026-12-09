@@ -141,7 +141,7 @@ textarea{min-height:70px}
 .scroll{overflow-x:auto}
 .flag{color:var(--red);font-weight:600}
 .al{border-left:5px solid var(--red);background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.al.FALSIFICATION{border-left-color:var(--blue)}.al.MISSED{border-left-color:#f06a00}
+.al.FALSIFICATION{border-left-color:var(--blue)}.al.FIRST_AID{border-left-color:#f28c00}.al.OVERDUE{border-left-color:#f28c00}.al.MISSED{border-left-color:#f06a00}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hours{display:grid;grid-template-columns:60px 1fr 1fr;gap:6px;align-items:center}
 .hours span{font-weight:600;font-size:13px}
@@ -175,6 +175,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
       <button class="btn big b-orange" onclick="startScan()">Scan a check point</button>
       <p class="muted" style="margin-top:12px">Scan the code at the check point with this screen, not with your phone camera app. Your location and the time are recorded with every check.</p>
     </div>
+    <div id="dueBox" class="card hide"></div>
   </section>
 
   <!-- SCAN -->
@@ -256,7 +257,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.3.3 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.3.4 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -301,7 +302,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.3.3-TEST';
+var VERSION = '1.3.4-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -365,8 +366,41 @@ function onPark() {
   if (ls && list.some(function (s) { return s.id === ls; })) $('selStaff').value = ls;
   saveLocal();
   checkReminder({ park: park }, 'park_' + park);
+  loadDue();
 }
 // v1.3.1: Monday reminder for monthly checks not done yet this month (once per device per day)
+// v1.3.4: what is due now and overdue at the chosen park, refreshed every 3 minutes while the home screen is open
+async function loadDue() {
+  var park = $('selPark').value, box = $('dueBox');
+  clearTimeout(S.dueTimer);
+  if (!park) { box.classList.add('hide'); return; }
+  var j = await api('dueNow', { park: park });
+  S.dueTimer = setTimeout(function () { if (!$('vHome').classList.contains('hide')) loadDue(); }, 180000);
+  if (!j.ok || park !== $('selPark').value) return;
+  // temperature and AC checks are grouped (for example "Opening: AC units (12)") so the list stays short
+  var TYPE_NAMES = { AC: 'AC units', ZONE: 'Zone temperatures', FRIDGE: 'Fridges', FREEZER: 'Freezers', EXIT: 'Exit checks' };
+  var group = function (list) {
+    var out = [], g = {};
+    list.forEach(function (it) {
+      if (it.kind !== 'ENERGY') { out.push(it); return; }
+      var k = it.label + '|' + it.type;
+      if (!g[k]) { g[k] = { label: it.label, name: TYPE_NAMES[it.type] || it.type, where: '', until: it.until, n: 0 }; out.push(g[k]); }
+      g[k].n++;
+    });
+    out.forEach(function (it) { if (it.n) it.name += ' (' + it.n + ')'; });
+    return out;
+  };
+  j.due = group(j.due || []); j.overdue = group(j.overdue || []);
+  var row = function (it, cls) {
+    return '<div class="prow"><div><b>' + esc(it.label) + ': ' + esc(it.name) + '</b>' + (it.where ? '<div class="muted">' + esc(it.where) + '</div>' : '') + '</div>' +
+      '<span class="chip ' + cls + '">' + (cls === 's-OVERDUE' ? 'Late until ' : 'By ') + esc(it.until) + '</span></div>';
+  };
+  if (!j.due.length && !j.overdue.length) { box.innerHTML = '<h2>Due now</h2><p class="muted">Nothing due right now. Updated ' + esc(j.time) + '.</p>'; }
+  else box.innerHTML = (j.overdue.length ? '<h2 style="color:var(--red)">Overdue (' + j.overdue.length + ')</h2>' + j.overdue.map(function (it) { return row(it, 's-OVERDUE'); }).join('') : '') +
+    (j.due.length ? '<h2' + (j.overdue.length ? ' style="margin-top:14px"' : '') + '>Due now (' + j.due.length + ')</h2>' + j.due.map(function (it) { return row(it, 's-OPEN'); }).join('') : '') +
+    '<p class="muted" style="margin-top:8px">Updated ' + esc(j.time) + '.</p>';
+  box.classList.remove('hide');
+}
 async function checkReminder(q, tag) {
   try {
     var j = await api('reminders', q);
@@ -383,7 +417,7 @@ async function checkReminder(q, tag) {
 function closeReminder() { if (S.remKey) lsSet(S.remKey, '1'); hide('remModal'); }
 function saveLocal() { lsSet('mxpc_park', $('selPark').value); lsSet('mxpc_staff', $('selStaff').value); }
 function staffName(id) { var s = (S.boot.staff || []).filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
-function goHome() { stopScan(); stopGps(); S.scan = null; view('vHome'); }
+function goHome() { stopScan(); stopGps(); S.scan = null; view('vHome'); loadDue(); }
 
 // ---------------------------------------------------------------- location
 function startGps() {
@@ -804,7 +838,7 @@ function roleRank(r) { return { JUNIOR: 1, MANAGER: 2, HSE: 2, ACCOUNTS: 2, OPSH
 function renderMgr() {
   view('vMgr');
   closeNav();
-  var tabs = [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']];
+  var tabs = [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log'], ['reports', 'Reports']];
   if (S.mgr.role === 'HSE' || S.mgr.role === 'ACCOUNTS') tabs.push(['office', 'Office checks']);
   if (roleRank(S.mgr.role) >= 3) tabs = tabs.concat([['staff', 'Staff'], ['cps', 'Check points'], ['office', 'Office checks'], ['settings', 'Settings']]);
   // v1.3.1: vertical side panel instead of tabs across the top
@@ -812,9 +846,69 @@ function renderMgr() {
     tabs.map(function (t) { return '<button class="' + (S.mgrTab === t[0] ? 'on' : '') + '" onclick="mgrTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
     '<div class="who">' + esc(S.mgr.name) + '<small>' + esc(ROLE_NAMES[S.mgr.role] || S.mgr.role) + '</small></div>' +
     '<button class="out" onclick="logout()">Log out</button>';
-  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, staff: renderStaff, cps: renderCps, office: renderOffice, settings: renderSettings })[S.mgrTab]();
+  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, reports: renderReports, staff: renderStaff, cps: renderCps, office: renderOffice, settings: renderSettings })[S.mgrTab]();
 }
 function mgrTab(t) { S.mgrTab = t; renderMgr(); }
+// v1.3.4: Reports over a period
+function isoDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function repRange(kind) {
+  var t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  var mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  if (kind === 'thisweek') return [isoDay(mon), isoDay(d)];
+  if (kind === 'lastweek') { var a = new Date(mon); a.setDate(mon.getDate() - 7); var b = new Date(mon); b.setDate(mon.getDate() - 1); return [isoDay(a), isoDay(b)]; }
+  if (kind === 'thismonth') return [isoDay(new Date(d.getFullYear(), d.getMonth(), 1)), isoDay(d)];
+  if (kind === 'lastmonth') return [isoDay(new Date(d.getFullYear(), d.getMonth() - 1, 1)), isoDay(new Date(d.getFullYear(), d.getMonth(), 0))];
+  return null;
+}
+function renderReports() {
+  S.rep = S.rep || { kind: 'thisweek', park: 'ALL' };
+  var r = repRange(S.rep.kind) || [S.rep.from, S.rep.to];
+  var parks = ((S.boot && S.boot.parks) || []).filter(function (p) { return roleRank(S.mgr.role) >= 3 || !S.mgr.park || S.mgr.park === 'ALL' || p.id === S.mgr.park; });
+  var parkOpts = '<option value="ALL">All my parks</option>' + parks.map(function (p) { return '<option value="' + esc(p.id) + '"' + (S.rep.park === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
+  var kinds = [['thisweek', 'This week'], ['lastweek', 'Last week'], ['thismonth', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
+  $('mgrBody').innerHTML = '<div class="card"><h2>Reports</h2><div class="grid2"><div><label for="repKind">Period</label><select id="repKind" onchange="repKindChange()">' +
+    kinds.map(function (k) { return '<option value="' + k[0] + '"' + (S.rep.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>' +
+    '<div><label for="repPark">Park</label><select id="repPark">' + parkOpts + '</select></div></div>' +
+    '<div class="grid2' + (S.rep.kind === 'custom' ? '' : ' hide') + '" id="repDates"><div><label for="repFrom">From</label><input type="date" id="repFrom" value="' + esc(r[0] || '') + '"></div><div><label for="repTo">To</label><input type="date" id="repTo" value="' + esc(r[1] || '') + '"></div></div>' +
+    '<button class="btn b-orange" onclick="runReport()">Show report</button><p class="muted" style="margin-top:8px">Up to 62 days. Weekly and monthly checks are shown in their own section, not in the %.</p></div><div id="repOut"></div>';
+}
+function repKindChange() {
+  S.rep.kind = $('repKind').value;
+  var r = repRange(S.rep.kind);
+  if (r) { $('repFrom').value = r[0]; $('repTo').value = r[1]; }
+  $('repDates').classList.toggle('hide', S.rep.kind !== 'custom');
+}
+function pctCell(p) {
+  if (p === null || p === undefined) return '<span class="muted">-</span>';
+  var c = p >= 90 ? 'var(--ok)' : (p >= 70 ? '#b7791f' : 'var(--red)');
+  return '<b style="color:' + c + '">' + p + '%</b>';
+}
+async function runReport() {
+  S.rep.park = $('repPark').value;
+  var r = repRange(S.rep.kind) || [$('repFrom').value, $('repTo').value];
+  S.rep.from = r[0]; S.rep.to = r[1];
+  $('repOut').innerHTML = '<div class="card muted">Loading the report. This can take a few seconds for a long period.</div>';
+  var j = await api('report', { session: S.mgr.session, from: r[0], to: r[1], park: S.rep.park });
+  if (!j.ok) { $('repOut').innerHTML = '<div class="card err">' + esc(j.error) + '</div>'; return; }
+  var tbl = function (head, rows) { return rows.length ? '<div class="scroll"><table class="tbl"><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + rows.join('') + '</table></div>' : '<p class="muted">Nothing in this period.</p>'; };
+  var h = '';
+  h += '<div class="card"><h2>1. Park summary</h2><p class="muted">On time out of all checks that were due (done, late or missed).</p>' +
+    tbl(['Park', 'On time %', 'On time', 'Late', 'Missed'], j.parks.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + pctCell(p.pct) + '</td><td>' + p.done + '</td><td>' + p.late + '</td><td>' + p.missed + '</td></tr>'; })) + '</div>';
+  h += '<div class="card"><h2>2. Day by day</h2>' + (j.trend.length ? j.trend.map(function (t) {
+    var w = t.pct === null ? 0 : t.pct, c = w >= 90 ? 'var(--ok)' : (w >= 70 ? '#e0a100' : 'var(--red)');
+    return '<div style="display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px"><span style="width:90px">' + esc(t.label) + '</span><div style="flex:1;background:#eef0f2;border-radius:6px;height:14px"><div style="width:' + w + '%;background:' + c + ';height:14px;border-radius:6px"></div></div><span style="width:120px;text-align:right">' + pctCell(t.pct) + ' <span class="muted">' + t.missed + ' missed</span></span></div>';
+  }).join('') : '<p class="muted">Nothing in this period.</p>') + '</div>';
+  h += '<div class="card"><h2>3. Most missed checks</h2>' + tbl(['Park', 'Check', 'Missed', 'Late'], j.missed.map(function (m) { return '<tr><td>' + esc(m.park) + '</td><td>' + esc(m.check) + '</td><td>' + m.missed + '</td><td>' + m.late + '</td></tr>'; })) + '</div>';
+  h += '<div class="card"><h2>4. Repeat failures</h2><p class="muted">The same item answered No, or the same temperature or AC problem, on 2 or more days.</p>' +
+    tbl(['Park', 'Checklist or unit', 'Item', 'Days', 'Last'], j.repeats.map(function (x) { return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.checklist) + '</td><td>' + esc(x.prompt) + '</td><td><b>' + x.days + '</b></td><td>' + esc(x.last) + '</td></tr>'; })) + '</div>';
+  h += '<div class="card"><h2>5. Staff summary</h2>' + tbl(['Staff', 'Park', 'Checks done', 'Late', 'Late %'], j.staff.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.park) + '</td><td>' + x.total + '</td><td>' + x.late + '</td><td>' + x.latePct + '%</td></tr>'; })) + '</div>';
+  h += '<div class="card"><h2>6. Weekly and monthly checks</h2>' + tbl(['Park', 'Checklist', 'Period', 'Status', 'Done by'], j.periods.map(function (x) {
+    var st = x.status === 'DONE' ? '<b style="color:var(--ok)">Done</b>' : (x.status === 'MISSED' ? '<b style="color:var(--red)">Missed</b>' : 'Open');
+    return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.window) + '</td><td>' + st + '</td><td>' + esc(x.by ? x.by + ', ' + x.at : '') + '</td></tr>';
+  })) + '</div>';
+  $('repOut').innerHTML = h;
+}
+
 // v1.3.2: Office checks (CCTV, Admin, Accounts). Placeholder only, on hold until Martin decides what goes in.
 var OFFICE_TABS = [['cctv', 'CCTV'], ['admin', 'Admin'], ['accounts', 'Accounts']];
 function renderOffice() {
@@ -931,7 +1025,7 @@ function drawDash() {
   $('mgrBody').innerHTML = h;
 }
 function alertHtml(a) {
-  var typeName = { CHECK_FAIL: 'Check failed', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' }[a.type] || a.type;
+  var typeName = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' }[a.type] || a.type;
   return '<div class="al ' + esc(a.type) + '"><b>' + esc(typeName) + '</b> <span class="muted">' + esc(a.park) + ', ' + esc(a.time) + '</span><div style="margin-top:4px;font-size:14px">' + esc(a.detail) + '</div>' +
     (a.status === 'Open' ? '<div style="margin-top:8px" id="ac_' + esc(a.id) + '"><textarea placeholder="What was done" id="an_' + esc(a.id) + '"></textarea><button class="btn b-navy" style="margin-top:6px;padding:10px" onclick="closeAlert(\'' + esc(a.id) + '\')">Close alert</button></div>' :
       '<div class="muted" style="margin-top:6px">Closed by ' + esc(a.closedBy) + ' at ' + esc(a.closedAt) + ': ' + esc(a.note) + '</div>') +
