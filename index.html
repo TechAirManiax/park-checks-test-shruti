@@ -95,7 +95,7 @@ textarea{min-height:70px}
 .st-fail{background:#DA291C;border-color:#DA291C;color:#fff}.st-fail i{background:#fff}.st-due{background:#e8f1fb;border-color:#b8d2ee;color:#0d4a85}.st-due i{background:#1d6fc4}
 .st-wait{background:#f4f6f8;border-color:#e3e8ee;color:#6b7785}.st-wait i{background:#b7c0ca}
 .pcard.attn{outline:3px solid var(--red);outline-offset:-3px}.attn-tag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#fff;color:var(--red);font:800 12px Poppins,Arial;margin-left:6px;vertical-align:2px}
-.phd .stcs{margin:6px 0 0;gap:4px}.phd .stc{font-size:10.5px;padding:2px 8px;border-color:transparent}.phd .stc.st-fail{border-color:#fff}
+.phd .stcs{margin:0;gap:4px;flex-direction:column;align-items:flex-end}.phd .stc{font-size:10px;padding:2px 7px;border-color:transparent}.pst{flex:0 0 auto;max-width:56%}.phd .stc.st-fail{border-color:#fff}
 .mgrNav .navh.tg{cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:8px;padding:8px 12px}.mgrNav .navh.tg:hover{background:#eef3f7}.mgrNav .navh.tg.open{color:var(--navy)}
 .fbar{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.fbar{grid-template-columns:1fr}}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:16px}
@@ -203,9 +203,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
       <h2>Start a check</h2>
       <label for="selPark">Park</label>
       <select id="selPark" onchange="onPark()"></select>
-      <label for="selStaff">Your name</label>
-      <select id="selStaff" onchange="saveLocal()"></select>
-      <button class="btn big b-orange" onclick="startScan()">Scan a check point</button>
+      <label for="selStaff">Login as</label>
+      <select id="selStaff" onchange="saveLocal()" disabled></select>
+      <button class="btn big b-orange" id="btnScan" onclick="startScan()" disabled>Scan a check point</button>
+      <p class="muted hide" id="parkFirst" style="margin-top:8px">Select your park first.</p>
       <p class="muted" style="margin-top:12px">Scan the code at the check point with this screen, not with your phone camera app. Your location and the time are recorded with every check.</p>
     </div>
     <div id="dueBox" class="card hide"></div>
@@ -290,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.3.5.3 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.3.5.4 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -335,7 +336,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.3.5.3-TEST';
+var VERSION = '1.3.5.4-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -383,9 +384,9 @@ async function boot() {
   if (!j.ok) { $('bootErr').textContent = j.error || 'Could not load.'; show('bootErr'); return; }
   S.boot = j;
   var sp = $('selPark');
-  sp.innerHTML = j.parks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
-  var lp = lsGet('mxpc_park');
-  if (lp && j.parks.some(function (p) { return p.id === lp; })) sp.value = lp;
+  // v1.3.5.3: no park is chosen when the page opens. Staff pick the park first, then their name.
+  sp.innerHTML = '<option value="">Select park</option>' + j.parks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
+  sp.value = '';
   onPark();
   var sess = ssGet('mxpc_session');
   if (sess) { try { S.mgr = JSON.parse(sess); } catch (e) { S.mgr = null; } }
@@ -393,8 +394,12 @@ async function boot() {
 }
 function onPark() {
   var park = $('selPark').value;
+  // v1.3.5.3: the name list and the Scan button only work after a park is selected; only that park's staff are listed
+  $('selStaff').disabled = !park; $('btnScan').disabled = !park;
+  $('parkFirst').classList.toggle('hide', !!park);
+  if (!park) { $('selStaff').innerHTML = '<option value="">Select your park first</option>'; $('dueBox').classList.add('hide'); clearTimeout(S.dueTimer); return; }
   var list = S.boot.staff.filter(function (s) { return s.park === park || s.park === 'ALL'; });
-  $('selStaff').innerHTML = '<option value="">Choose your name</option>' + list.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
+  $('selStaff').innerHTML = '<option value="">Select your name</option>' + list.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
   var ls = lsGet('mxpc_staff');
   if (ls && list.some(function (s) { return s.id === ls; })) $('selStaff').value = ls;
   saveLocal();
@@ -466,7 +471,8 @@ function stopGps() { if (S.watchId !== null && navigator.geolocation) { try { na
 
 // ---------------------------------------------------------------- scanning
 async function startScan() {
-  if (!$('selStaff').value) { alert('Choose your name first.'); view('vHome'); return; }
+  if (!$('selPark').value) { alert('Select your park first.'); view('vHome'); return; }
+  if (!$('selStaff').value) { alert('Select your name in Login as first.'); view('vHome'); return; }
   saveLocal();
   S.pos = null;
   startGps();
@@ -1186,7 +1192,7 @@ function parkColor(id) {
 }
 function parkHead(p, sub, attn, status) {
   // v1.3.5.2: small "!" next to the name when the park needs attention, status badges under the name
-  return '<div class="phd" style="background:' + parkColor(p.id) + ';align-items:flex-start"><span class="pbadge">' + esc(p.id) + '</span><div><h2>' + esc(p.name) + (attn ? '<span class="attn-tag" title="Needs attention">!</span>' : '') + '</h2><small>' + sub + '</small>' + (status || '') + '</div></div>';
+  return '<div class="phd" style="background:' + parkColor(p.id) + ';align-items:flex-start"><span class="pbadge">' + esc(p.id) + '</span><div style="flex:1;min-width:0"><h2>' + esc(p.name) + (attn ? '<span class="attn-tag" title="Needs attention">!</span>' : '') + '</h2><small>' + sub + '</small></div>' + (status ? '<div class="pst">' + status + '</div>' : '') + '</div>';
 }
 // v1.3.5.2: one status badge per part of the day, so a manager sees at a glance what is wrong
 var STATUS_PARTS = [['open', 'Opening'], ['round', 'Rounds'], ['day', 'Day checks'], ['close', 'Closing'], ['period', 'Weekly/Monthly']];
@@ -1245,9 +1251,8 @@ function drawDash() {
   S.dashOpen = S.dashOpen || {};
   var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 }, fails = 0;
   j.parks.forEach(function (p) { p.items.forEach(function (it) { fails += it.fails; if (!it.period) c[it.status] = (c[it.status] || 0) + 1; }); });
-  var openAlerts = j.alerts.filter(function (a) { return a.status === 'Open'; }).length;
-  var h = '<div class="card"><div class="grid2"><div><label for="dDate">Date</label><input type="date" id="dDate" value="' + esc(j.date) + '" onchange="S.dashDate=this.value;renderDash()"></div>' +
-    '<div><label>Show</label><select onchange="S.dashOnlyProblems=this.value===\'p\';drawDash()"><option value="a"' + (S.dashOnlyProblems ? '' : ' selected') + '>All checks</option><option value="p"' + (S.dashOnlyProblems ? ' selected' : '') + '>Problems only</option></select></div></div>' +
+  var h = '<div class="card"><div><div><label for="dDate">Date</label><input type="date" id="dDate" value="' + esc(j.date) + '" onchange="S.dashDate=this.value;renderDash()"></div>' +
+    '</div>' +
     '<p class="muted" style="margin-top:8px">' + (j.date === j.today ? 'Live at ' + esc(j.now) + ', refreshes every minute. ' : '') + 'Season mode ' + esc(j.season) + '.</p></div>';
   h += '<div class="tiles">' +
     '<div class="tile green"><b>' + c.DONE + '</b><small>On time</small></div>' +
@@ -1255,17 +1260,14 @@ function drawDash() {
     '<div class="tile red"><b>' + c.MISSED + '</b><small>Missed</small></div>' +
     '<div class="tile amber"><b>' + c.OVERDUE + '</b><small>Overdue (still possible)</small></div>' +
     '<div class="tile"><b>' + c.OPEN + '</b><small>Due now</small></div>' +
-    '<div class="tile red"><b>' + fails + '</b><small>Failed items</small></div>' +
-    '<div class="tile red"><b>' + openAlerts + '</b><small>Open alerts</small></div></div>';
-  // v1.3.5.2: status key, and parks that need attention come first
-  h += '<div class="card" style="padding:10px 12px"><div class="stcs" style="margin:0;align-items:center"><b style="font-size:12px;color:var(--navy);margin-right:4px">Status key</b>' +
-    '<span class="stc" style="background:#fff;border-color:var(--red);color:var(--red)"><span class="attn-tag" style="background:var(--red);color:#fff;margin:0">!</span>Needs attention</span><span class="stc st-ok"><i></i>OK</span><span class="stc st-late"><i></i>Late or overdue</span><span class="stc st-miss"><i></i>Missed</span><span class="stc st-fail"><i></i>Failed item</span><span class="stc st-due"><i></i>Due now</span><span class="stc st-wait"><i></i>Not yet due</span></div></div>';
+    '<div class="tile red"><b>' + fails + '</b><small>Failed items</small></div></div>'; // v1.3.5.3: open alerts are on the Alerts page only
+  // v1.3.5.3: no status key bar; parks that need attention come first
   var info = {};
   j.parks.forEach(function (p) { info[p.id] = p.closed ? { attn: false, html: '' } : parkStatus(p, j.alerts.filter(function (a) { return a.status === 'Open' && a.park === p.id; }).length); });
   var order = j.parks.slice().sort(function (a, b) { var r = function (p) { return p.closed ? 2 : (info[p.id].attn ? 0 : 1); }; return r(a) - r(b); });
   h += '<div class="parks">' + order.map(function (p) {
     if (p.closed) return '<div class="card pcard">' + parkHead(p, 'Closed on this day') + '</div>';
-    var items = p.items.filter(function (it) { return !S.dashOnlyProblems || ['MISSED', 'OVERDUE', 'LATE'].indexOf(it.status) > -1 || it.fails || it.flags; });
+    var items = p.items;
     var open = !!S.dashOpen[p.id];
     var list = items.length ? groupedChecks(p.id, items, function (it) {
         var info = it.by ? esc(it.by) + (it.period ? ' on ' : ' at ') + esc(it.at) : (it.period ? 'Due ' + esc(it.window) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo));
@@ -1277,8 +1279,6 @@ function drawDash() {
       '<button class="link ptoggle" onclick="toggleParkChecks(\'' + esc(p.id) + '\')">' + (open ? '&#9662; Hide checks' : '&#9656; Show checks') + ' (' + items.length + ')</button>' +
       (open ? '<div style="margin-top:8px">' + list + '</div>' : '') + '</div></div>';
   }).join('') + '</div>';
-  var al = j.alerts.filter(function (a) { return a.status === 'Open'; }).slice(0, 15);
-  h += '<div class="card"><h2>Open alerts</h2>' + (al.length ? al.map(alertHtml).join('') : '<p class="muted">None.</p>') + '</div>';
   $('mgrBody').innerHTML = h;
 }
 function alertHtml(a) {
