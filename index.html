@@ -87,6 +87,32 @@ textarea{min-height:70px}
 .mgrWrap{display:flex;gap:16px;align-items:flex-start}
 .mgrNav{flex:0 0 200px;position:sticky;top:86px;background:#fff;border-radius:16px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .mgrNav .navh{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;padding:4px 12px 8px}
+/* v1.3.5.2: grouped side menu, park status badges, alert tiles, report buttons */
+.mgrNav .navh.g{margin-top:12px}.mgrNav .pdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+.stcs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.stc{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;border:1px solid;white-space:nowrap}
+.stc i{width:8px;height:8px;border-radius:50%;display:inline-block}.st-ok{background:#eaf6ec;border-color:#bfe3c6;color:#1f6e30}.st-ok i{background:#2e9e44}
+.st-late{background:#fff6e0;border-color:#f3d98a;color:#7a5a00}.st-late i{background:#e0a100}.st-miss{background:#fdecea;border-color:#f3b9b3;color:#a11d12}.st-miss i{background:#DA291C}
+.st-fail{background:#DA291C;border-color:#DA291C;color:#fff}.st-fail i{background:#fff}.st-due{background:#e8f1fb;border-color:#b8d2ee;color:#0d4a85}.st-due i{background:#1d6fc4}
+.st-wait{background:#f4f6f8;border-color:#e3e8ee;color:#6b7785}.st-wait i{background:#b7c0ca}
+.pcard.attn{outline:3px solid var(--red);outline-offset:-3px}.attn-tag{margin-left:auto;background:#fff;color:var(--red);font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:16px}
+.atile{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06);border-left:5px solid var(--red);display:flex;flex-direction:column;gap:4px;min-height:112px;cursor:pointer}
+.atile .t{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:12.5px}.atile .pk{font-size:10px;font-weight:800;color:#fff;border-radius:6px;padding:2px 6px}
+.atile .d{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.atile .m{font-size:11px;color:var(--muted);margin-top:auto;display:flex;justify-content:space-between}
+.atile .m u{color:var(--blue);font-weight:700}.sech{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--navy);margin:8px 0}
+.sech .n{font-size:12px;border-radius:999px;padding:2px 9px;color:#fff}.sech small{font-weight:400;font-size:12px;color:var(--muted)}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.fchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--navy);cursor:pointer}.fchip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.rbtns{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}.rbtn{flex:1;min-width:240px;border:0;text-align:left;border-radius:16px;padding:16px 18px;color:#fff;cursor:pointer;font-family:inherit;opacity:.88}
+.rbtn.on{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--orange)}.rbtn b{display:block;font-size:17px;margin-bottom:4px}.rbtn small{font-size:12.5px;line-height:1.4;opacity:.92}
+/* internal report */
+.irep{background:#fff;color:#212529;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.irep .ih{background:linear-gradient(120deg,#072E43,#064C73);color:#fff;padding:22px 28px}
+.irep .ih .b{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#8BC400}.irep .ih h1{margin:6px 0 2px;font-size:22px;color:#fff}.irep .ih h1 span{color:var(--orange)}.irep .ih p{margin:0;opacity:.85;font-size:13px}
+.irep .ib{padding:16px 28px 22px}.irep .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 8px}.irep .kp div{border-radius:12px;padding:12px;background:#f4f6f8}
+.irep .kp b{display:block;font-size:22px}.irep .kp small{color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.4px}
+.irep h3{font-size:14px;color:var(--navy);margin:16px 0 8px;border-bottom:2px solid var(--orange);padding-bottom:4px}.irep table{width:100%;border-collapse:collapse;font-size:12px}
+.irep th{background:var(--navy);color:#fff;text-align:left;padding:6px}.irep td{padding:5px 6px;border-bottom:1px solid var(--line)}.irep .bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12.5px}
+.irep .bar span:first-child{width:190px}.irep .bar .t{flex:1;background:#eef0f2;border-radius:6px;height:12px}.irep .bar .t div{height:12px;border-radius:6px}.irep .ft{color:var(--muted);font-size:11px;border-top:1px solid var(--line);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between}
+#printArea.irp .irep{box-shadow:none;border-radius:0}#printArea.irp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#printArea.irp h3,#printArea.irp tr{break-inside:avoid}
 .mgrNav button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:11px 12px;margin-bottom:2px;font:600 14px Poppins,Arial;color:var(--blue);cursor:pointer}
 .mgrNav button:hover{background:#eef3f7}
 .mgrNav button.on{background:var(--navy);color:#fff}
@@ -154,6 +180,8 @@ textarea{min-height:70px}
 #printArea{display:none}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:absolute;left:0;top:0;width:100%}header,footer{display:none}}
+/* v1.3.5.2: report printed as PDF */
+#printArea.rep .card{box-shadow:none;border:1px solid #d6dde4;break-inside:avoid;margin:0 0 10px}#printArea.rep .scroll{overflow:visible}#printArea.rep *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#printArea.rep h1{font:700 20px Poppins,Arial;margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -259,7 +287,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.3.5.1 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.3.5.2 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -304,7 +332,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.3.5.1-TEST';
+var VERSION = '1.3.5.2-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -858,18 +886,31 @@ function roleRank(r) { return { JUNIOR: 1, MANAGER: 2, HSE: 2, ACCOUNTS: 2, OPSH
 function renderMgr() {
   view('vMgr');
   closeNav();
-  var tabs = [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']];
-  // v1.3.5: Reports for everyone except Office staff (Accounts)
-  if (S.mgr.role !== 'ACCOUNTS') tabs.push(['reports', 'Reports']);
-  if (S.mgr.role === 'HSE' || roleRank(S.mgr.role) >= 3) tabs.push(['health', 'Health and safety']);
-  if (S.mgr.role === 'HSE' || S.mgr.role === 'ACCOUNTS') tabs.push(['office', 'Office checks']);
-  if (roleRank(S.mgr.role) >= 3) tabs = tabs.concat([['staff', 'Staff'], ['cps', 'Check points'], ['office', 'Office checks'], ['settings', 'Settings']]);
-  // v1.3.1: vertical side panel instead of tabs across the top
-  $('mgrNav').innerHTML = '<div class="navh">Manager</div>' +
-    tabs.map(function (t) { return '<button class="' + (S.mgrTab === t[0] ? 'on' : '') + '" onclick="mgrTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
-    '<div class="who">' + esc(S.mgr.name) + '<small>' + esc(ROLE_NAMES[S.mgr.role] || S.mgr.role) + '</small></div>' +
+  // v1.3.5.2: side menu in groups. Park checks, CCTV, Setup, Parks (each park opens its own settings)
+  var rk = roleRank(S.mgr.role), r = S.mgr.role;
+  var groups = [
+    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']].concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : [])],
+    ['CCTV', (r === 'HSE' || rk >= 3) ? [['health', 'Health and safety'], ['cctvsum', 'CCTV summary']] : []],
+    ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']] : []).concat((r === 'HSE' || r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
+  ];
+  var btn = function (t, label, extra) { return '<button class="' + (S.mgrTab === t ? 'on' : '') + '" onclick="mgrTab(\'' + t + '\')">' + (extra || '') + label + '</button>'; };
+  var h = groups.filter(function (g) { return g[1].length; }).map(function (g, i) {
+    return '<div class="navh' + (i ? ' g' : '') + '">' + g[0] + '</div>' + g[1].map(function (t) { return btn(t[0], t[1]); }).join('');
+  }).join('');
+  if (rk >= 3) {
+    var parks = (S.boot && S.boot.parks) || [];
+    h += '<div class="navh g">Parks</div>' + parks.map(function (p) { return btn('park:' + p.id, esc(p.name.replace(/^AM /, '')), '<span class="pdot" style="background:' + parkColor(p.id) + '"></span>'); }).join('') + btn('newpark', '+ Add a park');
+  }
+  $('mgrNav').innerHTML = h + '<div class="who">' + esc(S.mgr.name) + '<small>' + esc(ROLE_NAMES[S.mgr.role] || S.mgr.role) + '</small></div>' +
     '<button class="out" onclick="logout()">Log out</button>';
-  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, reports: renderReports, health: renderHealth, staff: renderStaff, cps: renderCps, office: renderOffice, settings: renderSettings })[S.mgrTab]();
+  var t = S.mgrTab;
+  if (t.indexOf('park:') === 0) return renderSettings('park', t.substring(5));
+  if (t === 'rules') return renderSettings('rules');
+  if (t === 'newpark') return renderSettings('new');
+  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, reports: renderReports, health: renderHealth, cctvsum: renderCctvSum, staff: renderStaff, cps: renderCps, office: renderOffice, settings: function () { renderSettings('rules'); } })[t]();
+}
+function renderCctvSum() {
+  $('mgrBody').innerHTML = '<div class="card"><h2>CCTV summary</h2><p class="muted">This page will show the CCTV checks and observations for each park. It is on hold with the CCTV checklists, as agreed.</p></div>';
 }
 function mgrTab(t) { S.mgrTab = t; renderMgr(); }
 // v1.3.4: Reports over a period
@@ -889,11 +930,19 @@ function renderReports() {
   var parks = ((S.boot && S.boot.parks) || []).filter(function (p) { return roleRank(S.mgr.role) >= 3 || !S.mgr.park || S.mgr.park === 'ALL' || p.id === S.mgr.park; });
   var parkOpts = '<option value="ALL">All my parks</option>' + parks.map(function (p) { return '<option value="' + esc(p.id) + '"' + (S.rep.park === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
   var kinds = [['thisweek', 'This week'], ['lastweek', 'Last week'], ['thismonth', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
-  $('mgrBody').innerHTML = '<div class="card"><h2>Reports</h2><div class="grid2"><div><label for="repKind">Period</label><select id="repKind" onchange="repKindChange()">' +
+  // v1.3.5.2: two report buttons. The Inspection report waits for approval.
+  var btns = '<div class="rbtns"><button class="rbtn on" style="background:linear-gradient(120deg,#072E43,#064C73)" onclick="repInternal()"><b>Internal report</b><small>For management. Done, late and missed checks, repeat failures, staff, and what was done about problems. Printable as PDF.</small></button>' +
+    '<button class="rbtn" style="background:linear-gradient(120deg,#8a5a12,#EF8B1E)" onclick="repInspection()"><b>Inspection report</b><small>For Dubai Municipality food safety and play area safety inspections. Waiting for approval.</small></button></div>';
+  $('mgrBody').innerHTML = btns + '<div class="card"><h2>Internal report</h2><div class="grid2"><div><label for="repKind">Period</label><select id="repKind" onchange="repKindChange()">' +
     kinds.map(function (k) { return '<option value="' + k[0] + '"' + (S.rep.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>' +
     '<div><label for="repPark">Park</label><select id="repPark">' + parkOpts + '</select></div></div>' +
     '<div class="grid2' + (S.rep.kind === 'custom' ? '' : ' hide') + '" id="repDates"><div><label for="repFrom">From</label><input type="date" id="repFrom" value="' + esc(r[0] || '') + '"></div><div><label for="repTo">To</label><input type="date" id="repTo" value="' + esc(r[1] || '') + '"></div></div>' +
     '<button class="btn b-orange" onclick="runReport()">Show report</button><p class="muted" style="margin-top:8px">Up to 62 days. Weekly and monthly checks are shown in their own section, not in the %.</p></div><div id="repOut"></div>';
+}
+function repInternal() { var o = $('repOut'); if (o) o.scrollIntoView({ behavior: 'smooth' }); }
+function repInspection() {
+  $('infoBody').innerHTML = '<h2>Inspection report</h2><p>This report is designed and waiting for approval. It will cover food safety and play area safety for Dubai Municipality inspections, with no staff names.</p><p class="muted">It also needs some new details for each park (trade licence, food permit, play area permit, person in charge) before it can be switched on.</p>';
+  show('infoModal');
 }
 function repKindChange() {
   S.rep.kind = $('repKind').value;
@@ -913,27 +962,95 @@ async function runReport() {
   $('repOut').innerHTML = '<div class="card muted">Loading the report. This can take a few seconds for a long period.</div>';
   var j = await api('report', { session: S.mgr.session, from: r[0], to: r[1], park: S.rep.park });
   if (!j.ok) { $('repOut').innerHTML = '<div class="card err">' + esc(j.error) + '</div>'; return; }
-  var tbl = function (head, rows) { return rows.length ? '<div class="scroll"><table class="tbl"><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + rows.join('') + '</table></div>' : '<p class="muted">Nothing in this period.</p>'; };
-  var h = archivedNote(j.archivedBefore, 'See 7. Monthly history below.');
-  h += '<div class="card"><h2>1. Park summary</h2><p class="muted">On time out of all checks that were due (done, late or missed).</p>' +
-    tbl(['Park', 'On time %', 'On time', 'Late', 'Missed'], j.parks.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + pctCell(p.pct) + '</td><td>' + p.done + '</td><td>' + p.late + '</td><td>' + p.missed + '</td></tr>'; })) + '</div>';
-  h += '<div class="card"><h2>2. Day by day</h2>' + (j.trend.length ? j.trend.map(function (t) {
-    var w = t.pct === null ? 0 : t.pct, c = w >= 90 ? 'var(--ok)' : (w >= 70 ? '#e0a100' : 'var(--red)');
-    return '<div style="display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px"><span style="width:90px">' + esc(t.label) + '</span><div style="flex:1;background:#eef0f2;border-radius:6px;height:14px"><div style="width:' + w + '%;background:' + c + ';height:14px;border-radius:6px"></div></div><span style="width:120px;text-align:right">' + pctCell(t.pct) + ' <span class="muted">' + t.missed + ' missed</span></span></div>';
-  }).join('') : '<p class="muted">Nothing in this period.</p>') + '</div>';
-  h += '<div class="card"><h2>3. Most missed checks</h2>' + tbl(['Park', 'Check', 'Missed', 'Late'], j.missed.map(function (m) { return '<tr><td>' + esc(m.park) + '</td><td>' + esc(m.check) + '</td><td>' + m.missed + '</td><td>' + m.late + '</td></tr>'; })) + '</div>';
-  h += '<div class="card"><h2>4. Repeat failures</h2><p class="muted">The same item answered No, or the same temperature or AC problem, on 2 or more days.</p>' +
-    tbl(['Park', 'Checklist or unit', 'Item', 'Days', 'Last'], j.repeats.map(function (x) { return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.checklist) + '</td><td>' + esc(x.prompt) + '</td><td><b>' + x.days + '</b></td><td>' + esc(x.last) + '</td></tr>'; })) + '</div>';
-  h += '<div class="card"><h2>5. Staff summary</h2>' + tbl(['Staff', 'Park', 'Checks done', 'Late', 'Late %'], j.staff.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.park) + '</td><td>' + x.total + '</td><td>' + x.late + '</td><td>' + x.latePct + '%</td></tr>'; })) + '</div>';
-  h += '<div class="card"><h2>6. Weekly and monthly checks</h2>' + tbl(['Park', 'Checklist', 'Period', 'Status', 'Done by'], j.periods.map(function (x) {
-    var st = x.status === 'DONE' ? '<b style="color:var(--ok)">Done</b>' : (x.status === 'MISSED' ? '<b style="color:var(--red)">Missed</b>' : 'Open');
+  S.repData = j; // v1.3.5.2: kept for the Excel download
+  $('repOut').innerHTML = '<div class="card" id="repExport" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="margin-right:auto">' + esc(repTitle()) + '</b>' +
+    '<button class="btn" style="width:auto;margin:0" onclick="repExcel()">Download Excel</button>' +
+    '<button class="btn b-orange" style="width:auto;margin:0" onclick="repPdf()">Print / Save as PDF</button></div>' + internalReport(j);
+}
+// v1.3.5.2: the Internal report, styled the same on screen and in the PDF
+function internalReport(j) {
+  var tbl = function (head, rows) { return rows.length ? '<div class="scroll"><table><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + rows.join('') + '</table></div>' : '<p class="muted">Nothing in this period.</p>'; };
+  var tot = { done: 0, late: 0, missed: 0 };
+  j.parks.forEach(function (p) { tot.done += p.done; tot.late += p.late; tot.missed += p.missed; });
+  var due = tot.done + tot.late + tot.missed, otp = due ? Math.round(tot.done * 100 / due) : null;
+  var fixed = (j.actions || []).filter(function (a) { return a.status !== 'Open'; }).length, openA = (j.actions || []).length - fixed;
+  var park = repTitle().split(', ').slice(-1)[0];
+  var col = function (v) { return v === null ? '#6b7785' : (v >= 90 ? '#2e9e44' : (v >= 70 ? '#b7791f' : '#DA291C')); };
+  var h = '<div class="irep"><div class="ih"><div class="b">AIR MANIAX . STREET MANIAX</div><h1>Park checks <span>internal report</span></h1><p>' + esc(park) + ' . ' + esc(fmtDayShort(j.from)) + ' to ' + esc(fmtDayShort(j.to)) + '</p></div><div class="ib">';
+  h += archivedNote(j.archivedBefore, 'See Monthly history below.');
+  h += '<div class="kp"><div><b style="color:' + col(otp) + '">' + (otp === null ? '-' : otp + '%') + '</b><small>On time</small></div><div><b>' + (tot.done + tot.late) + '</b><small>Checks done</small></div><div><b style="color:#DA291C">' + tot.missed + '</b><small>Missed</small></div><div><b>' + fixed + ' / ' + (fixed + openA) + '</b><small>Problems closed</small></div></div>';
+  h += '<h3>1. Park summary</h3>' + tbl(['Park', 'On time %', 'On time', 'Late', 'Missed'], j.parks.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + pctCell(p.pct) + '</td><td>' + p.done + '</td><td>' + p.late + '</td><td>' + p.missed + '</td></tr>'; }));
+  h += '<h3>2. Day by day</h3>' + (j.trend.length ? j.trend.map(function (t) {
+    var w = t.pct === null ? 0 : t.pct;
+    return '<div class="bar"><span>' + esc(t.label) + '</span><div class="t"><div style="width:' + w + '%;background:' + col(t.pct) + '"></div></div><span style="width:130px;text-align:right">' + pctCell(t.pct) + ' <span class="muted">' + t.missed + ' missed</span></span></div>';
+  }).join('') : '<p class="muted">Nothing in this period.</p>');
+  h += '<h3>3. Most missed checks</h3>' + tbl(['Park', 'Check', 'Missed', 'Late'], j.missed.map(function (m) { return '<tr><td>' + esc(m.park) + '</td><td>' + esc(m.check) + '</td><td>' + m.missed + '</td><td>' + m.late + '</td></tr>'; }));
+  h += '<h3>4. Repeat failures</h3><p class="muted" style="margin:0 0 6px">The same item answered No, or the same temperature or AC problem, on 2 or more days.</p>' +
+    tbl(['Park', 'Checklist or unit', 'Item', 'Days', 'Last'], j.repeats.map(function (x) { return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.checklist) + '</td><td>' + esc(x.prompt) + '</td><td><b>' + x.days + '</b></td><td>' + esc(x.last) + '</td></tr>'; }));
+  h += '<h3>5. Problems found and what was done</h3>' + tbl(['When', 'Park', 'Problem', 'What was done', 'Status'], (j.actions || []).map(function (a) {
+    return '<tr><td style="white-space:nowrap">' + esc(a.when) + '</td><td>' + esc(a.park) + '</td><td><b>' + esc(ALERT_NAMES[a.type] || a.type) + '</b><div class="muted">' + esc(a.detail) + '</div></td><td>' + esc(a.note) + (a.closedBy ? '<div class="muted">' + esc(a.closedBy) + ', ' + esc(a.closedAt) + '</div>' : '') + '</td><td>' +
+      (a.status === 'Open' ? '<b style="color:#DA291C">Open</b>' : '<b style="color:#2e9e44">Closed</b>') + '</td></tr>';
+  }));
+  h += '<h3>6. Staff summary</h3>' + tbl(['Staff', 'Park', 'Checks done', 'Late', 'Late %'], j.staff.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.park) + '</td><td>' + x.total + '</td><td>' + x.late + '</td><td>' + x.latePct + '%</td></tr>'; }));
+  h += '<h3>7. Weekly and monthly checks</h3>' + tbl(['Park', 'Checklist', 'Period', 'Status', 'Done by'], j.periods.map(function (x) {
+    var st = x.status === 'DONE' ? '<b style="color:#2e9e44">Done</b>' : (x.status === 'MISSED' ? '<b style="color:#DA291C">Missed</b>' : 'Open');
     return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.window) + '</td><td>' + st + '</td><td>' + esc(x.by ? x.by + ', ' + x.at : '') + '</td></tr>';
-  })) + '</div>';
-  h += '<div class="card"><h2>7. Monthly history</h2><p class="muted">One line per park per month, saved each month before old data is archived.</p>' +
-    tbl(['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed'], (j.history || []).map(function (x) {
-      return '<tr><td>' + esc(x.month) + '</td><td>' + esc(x.park) + '</td><td>' + pctCell(x.pct === '' ? null : parseInt(x.pct, 10)) + '</td><td>' + esc(x.done) + '</td><td>' + esc(x.late) + '</td><td>' + esc(x.missed) + '</td><td>' + esc(x.pDone) + '</td><td>' + esc(x.pMissed) + '</td></tr>';
-    })).replace('Nothing in this period.', 'No months archived yet.') + '</div>';
-  $('repOut').innerHTML = h;
+  }));
+  h += '<h3>8. Monthly history</h3>' + tbl(['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed'], (j.history || []).map(function (x) {
+    return '<tr><td>' + esc(x.month) + '</td><td>' + esc(x.park) + '</td><td>' + pctCell(x.pct === '' ? null : parseInt(x.pct, 10)) + '</td><td>' + esc(x.done) + '</td><td>' + esc(x.late) + '</td><td>' + esc(x.missed) + '</td><td>' + esc(x.pDone) + '</td><td>' + esc(x.pMissed) + '</td></tr>';
+  })).replace('Nothing in this period.', 'No months archived yet.');
+  h += '<div class="ft"><span>On time % counts checks done in their on-time window. Weekly and monthly checks are not in the %.</span><span>Internal use only</span></div></div></div>';
+  return h;
+}
+// v1.3.5.2: report title, Excel download (one sheet per section) and printable PDF
+function repTitle() {
+  var j = S.repData || {}, park = S.rep.park === 'ALL' ? 'All my parks' : (((S.boot && S.boot.parks) || []).filter(function (p) { return p.id === S.rep.park; })[0] || {}).name || S.rep.park;
+  return 'Park checks report, ' + (j.from || '') + ' to ' + (j.to || '') + ', ' + park;
+}
+function loadXlsx() {
+  return new Promise(function (ok, bad) {
+    if (window.XLSX) return ok();
+    var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload = function () { ok(); }; s.onerror = function () { bad(new Error('Could not load the Excel tool. Check the internet connection and try again.')); };
+    document.head.appendChild(s);
+  });
+}
+async function repExcel() {
+  var j = S.repData; if (!j) return;
+  try { await loadXlsx(); } catch (e) { alert(e.message); return; }
+  var pc = function (v) { return v === null || v === undefined || v === '' ? '' : Number(v) / 100; };
+  var sheets = [
+    ['About', [['Maniax Park Checks report'], ['Period', j.from + ' to ' + j.to], ['Park', repTitle().split(', ').slice(-1)[0]], ['Created', new Date().toLocaleString('en-GB')], ['Created by', S.mgr.name],
+      ['Note', 'On time % counts checks done in their on-time window. Weekly and monthly checks are in their own sheet, not in the %.']].concat(j.archivedBefore ? [['Archived', 'Data before ' + j.archivedBefore + ' has been archived and is not included.']] : [])],
+    ['1 Park summary', [['Park', 'On time %', 'On time', 'Late', 'Missed']].concat(j.parks.map(function (p) { return [p.name, pc(p.pct), p.done, p.late, p.missed]; }))],
+    ['2 Day by day', [['Day', 'On time %', 'Missed']].concat(j.trend.map(function (t) { return [t.label, pc(t.pct), t.missed]; }))],
+    ['3 Most missed', [['Park', 'Check', 'Missed', 'Late']].concat(j.missed.map(function (m) { return [m.park, m.check, m.missed, m.late]; }))],
+    ['4 Repeat failures', [['Park', 'Checklist or unit', 'Item', 'Days', 'Last']].concat(j.repeats.map(function (x) { return [x.park, x.checklist, x.prompt, x.days, x.last]; }))],
+    ['4b Problems and actions', [['When', 'Park', 'Problem', 'Detail', 'What was done', 'Closed by', 'Closed at', 'Status']].concat((j.actions || []).map(function (a) { return [a.when, a.park, ALERT_NAMES[a.type] || a.type, a.detail, a.note, a.closedBy, a.closedAt, a.status]; }))],
+    ['5 Staff', [['Staff', 'Park', 'Checks done', 'Late', 'Late %']].concat(j.staff.map(function (x) { return [x.name, x.park, x.total, x.late, pc(x.latePct)]; }))],
+    ['6 Weekly and monthly', [['Park', 'Checklist', 'Period', 'Status', 'Done by', 'Done at']].concat(j.periods.map(function (x) { return [x.park, x.name, x.window, x.status === 'DONE' ? 'Done' : (x.status === 'MISSED' ? 'Missed' : 'Open'), x.by || '', x.at || '']; }))],
+    ['7 Monthly history', [['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed']].concat((j.history || []).map(function (x) { return [x.month, x.park, pc(x.pct), x.done, x.late, x.missed, x.pDone, x.pMissed]; }))]
+  ];
+  var wb = XLSX.utils.book_new();
+  sheets.forEach(function (s) {
+    var ws = XLSX.utils.aoa_to_sheet(s[1]);
+    var rg = XLSX.utils.decode_range(ws['!ref']);
+    for (var r = 1; r <= rg.e.r; r++) for (var c = 0; c <= rg.e.c; c++) { // percent columns shown as %
+      var h = (s[1][0][c] || '') + '', cell = ws[XLSX.utils.encode_cell({ r: r, c: c })];
+      if (cell && cell.t === 'n' && /%$/.test(h)) cell.z = '0%';
+    }
+    ws['!cols'] = s[1][0].map(function (h, c) { var w = String(h).length; s[1].forEach(function (row) { w = Math.max(w, String(row[c] === undefined ? '' : row[c]).length); }); return { wch: Math.min(60, w + 2) }; });
+    XLSX.utils.book_append_sheet(wb, ws, s[0]);
+  });
+  var park = S.rep.park === 'ALL' ? 'All parks' : S.rep.park;
+  XLSX.writeFile(wb, 'Park checks report ' + j.from + ' to ' + j.to + ' ' + park + '.xlsx');
+}
+function repPdf() {
+  if (!S.repData) return;
+  var pa = $('printArea'); pa.className = 'irp';
+  pa.innerHTML = internalReport(S.repData).replace('</p></div><div class="ib">', '</p><p style="font-size:11px">Printed ' + esc(new Date().toLocaleString('en-GB')) + ' by ' + esc(S.mgr.name) + '</p></div><div class="ib">');
+  window.onafterprint = function () { pa.className = ''; pa.innerHTML = ''; };
+  window.print();
 }
 // v1.3.5: warning when the chosen period starts before the data that is still live
 function archivedNote(d, extra) {
@@ -1055,8 +1172,45 @@ function parkColor(id) {
   var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
   return EXTRA_COLORS[h % EXTRA_COLORS.length];
 }
-function parkHead(p, sub) {
-  return '<div class="phd" style="background:' + parkColor(p.id) + '"><span class="pbadge">' + esc(p.id) + '</span><div><h2>' + esc(p.name) + '</h2><small>' + sub + '</small></div></div>';
+function parkHead(p, sub, attn) {
+  return '<div class="phd" style="background:' + parkColor(p.id) + '"><span class="pbadge">' + esc(p.id) + '</span><div><h2>' + esc(p.name) + '</h2><small>' + sub + '</small></div>' + (attn ? '<span class="attn-tag">NEEDS ATTENTION</span>' : '') + '</div>';
+}
+// v1.3.5.2: one status badge per part of the day, so a manager sees at a glance what is wrong
+var STATUS_PARTS = [['open', 'Opening'], ['round', 'Rounds'], ['day', 'Day checks'], ['close', 'Closing'], ['period', 'Weekly/Monthly']];
+function statusPart(it) {
+  if (it.period) return 'period';
+  var s = String(it.slot || '');
+  if (s.indexOf('Opening') === 0) return 'open';
+  if (s.indexOf('Closing') === 0) return 'close';
+  if (s.indexOf('Round') === 0) return 'round';
+  return 'day';
+}
+function partStatus(items) {
+  var n = function (st) { return items.filter(function (it) { return it.status === st; }).length; };
+  var done = n('DONE') + n('LATE'), total = items.length;
+  var fails = items.filter(function (it) { return it.fails; }).length;
+  var cnt = total > 1 ? ' ' + done + '/' + total : '';
+  if (fails) return ['fail', 'failed', 1];
+  if (n('MISSED')) return ['miss', 'missed', 1];
+  if (n('OVERDUE')) return ['late', 'overdue', 1];
+  if (n('OPEN')) return ['due', 'due now' + cnt, 0];
+  if (n('LATE')) return ['late', 'late' + cnt, 0];
+  if (done && done === total) return ['ok', 'OK' + cnt, 0];
+  if (done) return ['ok', 'OK so far' + cnt, 0];
+  return ['wait', 'not yet due', 0];
+}
+function parkStatus(p, openAlerts) {
+  var badges = [], attn = openAlerts > 0;
+  STATUS_PARTS.forEach(function (sp) {
+    var gi = p.items.filter(function (it) { return statusPart(it) === sp[0]; });
+    if (!gi.length) return;
+    var st = partStatus(gi);
+    if (sp[0] === 'period' && st[0] === 'due') st = ['due', 'open' + st[1].substring(7), 0];
+    if (st[2]) attn = true;
+    badges.push('<span class="stc st-' + st[0] + '"><i></i>' + sp[1] + ': ' + esc(st[1]) + '</span>');
+  });
+  if (p.items.some(function (it) { return it.flags; })) attn = true;
+  return { attn: attn, html: badges.length ? '<div class="stcs">' + badges.join('') + '</div>' : '' };
 }
 function parkProgress(p) {
   var c = { DONE: 0, LATE: 0, MISSED: 0, OVERDUE: 0, OPEN: 0, UPCOMING: 0 };
@@ -1090,7 +1244,13 @@ function drawDash() {
     '<div class="tile"><b>' + c.OPEN + '</b><small>Due now</small></div>' +
     '<div class="tile red"><b>' + fails + '</b><small>Failed items</small></div>' +
     '<div class="tile red"><b>' + openAlerts + '</b><small>Open alerts</small></div></div>';
-  h += '<div class="parks">' + j.parks.map(function (p) {
+  // v1.3.5.2: status key, and parks that need attention come first
+  h += '<div class="card" style="padding:10px 12px"><div class="stcs" style="margin:0;align-items:center"><b style="font-size:12px;color:var(--navy);margin-right:4px">Status key</b>' +
+    '<span class="stc st-ok"><i></i>OK</span><span class="stc st-late"><i></i>Late or overdue</span><span class="stc st-miss"><i></i>Missed</span><span class="stc st-fail"><i></i>Failed item</span><span class="stc st-due"><i></i>Due now</span><span class="stc st-wait"><i></i>Not yet due</span></div></div>';
+  var info = {};
+  j.parks.forEach(function (p) { info[p.id] = p.closed ? { attn: false, html: '' } : parkStatus(p, j.alerts.filter(function (a) { return a.status === 'Open' && a.park === p.id; }).length); });
+  var order = j.parks.slice().sort(function (a, b) { var r = function (p) { return p.closed ? 2 : (info[p.id].attn ? 0 : 1); }; return r(a) - r(b); });
+  h += '<div class="parks">' + order.map(function (p) {
     if (p.closed) return '<div class="card pcard">' + parkHead(p, 'Closed on this day') + '</div>';
     var items = p.items.filter(function (it) { return !S.dashOnlyProblems || ['MISSED', 'OVERDUE', 'LATE'].indexOf(it.status) > -1 || it.fails || it.flags; });
     var open = !!S.dashOpen[p.id];
@@ -1099,8 +1259,8 @@ function drawDash() {
         return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="dot d-' + esc(it.status) + '"></span><div class="t"><b>' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
           '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + (it.flags ? ' <span class="flag">Flagged</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(chipText(it)) + '</span></div>';
       }) : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>';
-    return '<div class="card pcard' + (open ? ' wide' : '') + '">' + parkHead(p, 'Open ' + esc(p.open) + ' to ' + esc(p.close)) + '<div class="pbd">' +
-      parkProgress(p) +
+    return '<div class="card pcard' + (open ? ' wide' : '') + (info[p.id].attn ? ' attn' : '') + '">' + parkHead(p, 'Open ' + esc(p.open) + ' to ' + esc(p.close), info[p.id].attn) + '<div class="pbd">' +
+      info[p.id].html + parkProgress(p) +
       '<button class="link ptoggle" onclick="toggleParkChecks(\'' + esc(p.id) + '\')">' + (open ? '&#9662; Hide checks' : '&#9656; Show checks') + ' (' + items.length + ')</button>' +
       (open ? '<div style="margin-top:8px">' + list + '</div>' : '') + '</div></div>';
   }).join('') + '</div>';
@@ -1121,29 +1281,99 @@ async function closeAlert(id) {
   var j = await api('alertClose', { session: S.mgr.session, alertId: id, note: note });
   if (!j.ok) { alert(j.error); return; }
   $('ac_' + id).innerHTML = '<div class="okmsg">Closed</div>';
+  // v1.3.5.2: take the closed alert off the tiles
+  if (S.alertRows && S.mgrTab === 'alerts' && S.alertsShow !== 'Closed') { S.alertRows = S.alertRows.filter(function (r) { return r.id !== id; }); drawAlerts(); }
 }
+// v1.3.5.2: alerts as small tiles in priority groups, with park filter and Open / Closed
+var ALERT_GROUPS = [
+  ['now', 'Needs action now', 'var(--red)', ['CHECK_FAIL', 'TEMPERATURE', 'FIRST_AID', 'AC_RULE', 'CLOSING_ENERGY'], 'Failed items, temperatures, energy and first aid'],
+  ['late', 'Overdue and missed', 'var(--amber)', ['OVERDUE', 'MISSED'], 'Checks not done on time'],
+  ['review', 'For review', 'var(--blue)', ['FALSIFICATION'], 'Checks flagged as too fast, outside the park or without location']
+];
+var ALERT_NAMES = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' };
+function alertGroup(a) { for (var i = 0; i < ALERT_GROUPS.length; i++) if (ALERT_GROUPS[i][3].indexOf(a.type) > -1) return ALERT_GROUPS[i]; return ALERT_GROUPS[0]; }
 async function renderAlerts() {
   $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
-  var j = await api('alerts', { session: S.mgr ? S.mgr.session : '', all: !!S.alertsAll });
+  var closed = S.alertsShow === 'Closed';
+  var j = await api('alerts', { session: S.mgr ? S.mgr.session : '', all: closed });
   if (!j.ok) { mgrErr(j); return; }
-  $('mgrBody').innerHTML = '<div class="card"><label>Show</label><select onchange="S.alertsAll=this.value===\'all\';renderAlerts()"><option value="open"' + (S.alertsAll ? '' : ' selected') + '>Open alerts</option><option value="all"' + (S.alertsAll ? ' selected' : '') + '>All alerts</option></select></div>' +
-    (j.rows.length ? j.rows.map(alertHtml).join('') : '<div class="card muted">No alerts.</div>');
+  if (S.mgrTab !== 'alerts') return;
+  S.alertRows = j.rows.filter(function (a) { return closed ? a.status !== 'Open' : a.status === 'Open'; });
+  drawAlerts();
 }
-async function renderLog() {
-  var day = S.logDate || todayDubai();
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
-  var j = await api('log', { session: S.mgr ? S.mgr.session : '', date: day });
-  if (!j.ok) { mgrErr(j); return; }
-  var h = '<div class="card"><label for="lDate">Date</label><input type="date" id="lDate" value="' + esc(day) + '" onchange="S.logDate=this.value;renderLog()"></div>';
-  h += '<div class="card"><h2>Who did what (' + j.rows.length + ')</h2><div class="scroll"><table class="tbl"><tr><th>Time</th><th>Park</th><th>Check</th><th>Staff</th><th>Took</th><th>Fails</th><th>Distance</th><th>Flags</th></tr>' +
+function drawAlerts() {
+  var closed = S.alertsShow === 'Closed', pf = S.alertPark || 'ALL';
+  var rows = S.alertRows || [];
+  var parks = []; rows.forEach(function (a) { if (parks.indexOf(a.park) < 0) parks.push(a.park); }); parks.sort();
+  var shown = rows.filter(function (a) { return pf === 'ALL' || a.park === pf; });
+  var h = '<div class="card"><div class="fchips" style="justify-content:space-between"><div class="fchips"><b style="font-size:12px;color:var(--navy)">Park</b>' +
+    ['ALL'].concat(parks).map(function (p) { return '<button class="fchip' + (pf === p ? ' on' : '') + '" onclick="S.alertPark=\'' + esc(p) + '\';drawAlerts()">' + (p === 'ALL' ? 'All parks' : esc(p)) + '</button>'; }).join('') + '</div>' +
+    '<div class="fchips"><button class="fchip' + (closed ? '' : ' on') + '" onclick="S.alertsShow=\'Open\';S.alertPark=\'ALL\';renderAlerts()">Open</button><button class="fchip' + (closed ? ' on' : '') + '" onclick="S.alertsShow=\'Closed\';S.alertPark=\'ALL\';renderAlerts()">Closed</button></div></div></div>';
+  var groups = ALERT_GROUPS.map(function (g) { return { g: g, list: shown.filter(function (a) { return alertGroup(a) === g; }) }; }).filter(function (x) { return x.list.length || x.g[0] !== 'review' || roleRank(S.mgr.role) >= 3; });
+  h += '<div class="tiles">' + groups.map(function (x) { return '<div class="tile" style="border-top:4px solid ' + x.g[2] + '"><b>' + x.list.length + '</b><small>' + x.g[1] + '</small></div>'; }).join('') + '</div>';
+  if (!shown.length) h += '<div class="card muted">' + (closed ? 'No closed alerts.' : 'No open alerts.') + '</div>';
+  groups.forEach(function (x) {
+    if (!x.list.length) return;
+    h += '<div class="sech"><span class="n" style="background:' + x.g[2] + '">' + x.list.length + '</span>' + x.g[1] + ' <small>' + x.g[4] + '</small></div><div class="agrid">' +
+      x.list.map(function (a) {
+        return '<div class="atile" style="border-left-color:' + x.g[2] + '" onclick="openAlert(\'' + esc(a.id) + '\')"><div class="t"><span>' + esc(ALERT_NAMES[a.type] || a.type) + '</span><span class="pk" style="background:' + parkColor(a.park) + '">' + esc(a.park) + '</span></div>' +
+          '<div class="d">' + esc(a.detail) + '</div><div class="m"><span>' + esc(fmtDayShort(String(a.time).substring(0, 10)).replace(/ \d{4}$/, '') + ' ' + String(a.time).substring(11, 16)) + '</span>' + (closed ? '<span>Closed</span>' : '<u>Open</u>') + '</div></div>';
+      }).join('') + '</div>';
+  });
+  $('mgrBody').innerHTML = h;
+}
+function openAlert(id) {
+  var a = (S.alertRows || []).filter(function (r) { return r.id === id; })[0];
+  if (!a) return;
+  $('infoBody').innerHTML = alertHtml(a);
+  show('infoModal');
+}
+// v1.3.5.2: the Log takes a period. A Date column shows when the period is more than one day.
+var LOG_PERIODS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['thisweek', 'This week'], ['lastweek', 'Last week'], ['thismonth', 'This month'], ['lastmonth', 'Last month'], ['thisyear', 'This year'], ['lastyear', 'Last year'], ['custom', 'Choose dates']];
+function logRange(kind) {
+  var t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  if (kind === 'today') return [isoDay(d), isoDay(d)];
+  if (kind === 'yesterday') { var y = new Date(d); y.setDate(d.getDate() - 1); return [isoDay(y), isoDay(y)]; }
+  if (kind === 'thisyear') return [isoDay(new Date(d.getFullYear(), 0, 1)), isoDay(d)];
+  if (kind === 'lastyear') return [isoDay(new Date(d.getFullYear() - 1, 0, 1)), isoDay(new Date(d.getFullYear() - 1, 11, 31))];
+  return repRange(kind);
+}
+function setLogPeriod(k) {
+  S.logPeriod = k;
+  if (k !== 'custom') { var r = logRange(k); S.logFrom = r[0]; S.logTo = r[1]; renderLog(); }
+  else { S.logFrom = S.logFrom || todayDubai(); S.logTo = S.logTo || todayDubai(); renderLog(true); }
+}
+async function renderLog(noLoad) {
+  if (!S.logPeriod) { S.logPeriod = 'today'; var r0 = logRange('today'); S.logFrom = r0[0]; S.logTo = r0[1]; }
+  var k = S.logPeriod, from = S.logFrom, to = S.logTo;
+  var top = '<div class="card"><div class="grid2"><div><label for="lPer">Period</label><select id="lPer" onchange="setLogPeriod(this.value)">' +
+    LOG_PERIODS.map(function (p) { return '<option value="' + p[0] + '"' + (k === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></div>' +
+    '<div><label>Dates</label><div class="muted" style="padding-top:10px">' + esc(fmtDayShort(from)) + (from !== to ? ' to ' + esc(fmtDayShort(to)) : '') + '</div></div></div>' +
+    (k === 'custom' ? '<div class="grid2"><div><label for="lFrom">From</label><input type="date" id="lFrom" value="' + esc(from) + '"></div><div><label for="lTo">To</label><input type="date" id="lTo" value="' + esc(to) + '"></div></div>' +
+      '<button class="btn b-navy" style="margin-top:8px" onclick="S.logFrom=$(\'lFrom\').value;S.logTo=$(\'lTo\').value;renderLog()">Show</button>' : '') + '</div>';
+  if (noLoad) { $('mgrBody').innerHTML = top; return; }
+  if (!from || !to || from > to) { $('mgrBody').innerHTML = top + '<div class="card err">Choose a From date on or before the To date.</div>'; return; }
+  $('mgrBody').innerHTML = top + '<div class="muted">Loading</div>';
+  var j = await api('log', { session: S.mgr ? S.mgr.session : '', from: from, to: to });
+  if (S.mgrTab !== 'log') return;
+  if (!j.ok) { $('mgrBody').innerHTML = top + '<div class="card err">' + esc(j.error) + '</div>'; return; }
+  var many = from !== to;
+  var h = top + '<div class="card"><h2>Who did what (' + (j.total || j.rows.length) + ')</h2>' +
+    (j.limited ? '<p class="muted">Showing the latest ' + j.rows.length + '. Choose a shorter period to see the rest.</p>' : '') +
+    '<div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Park</th><th>Check</th><th>Staff</th><th>Took</th><th>Fails</th><th>Distance</th><th>Flags</th></tr>' +
     j.rows.map(function (r) {
-      return '<tr class="click" onclick="showSub(\'' + esc(r.id) + '\')"><td>' + esc(r.time) + '</td><td>' + esc(r.park) + '</td><td>' + esc(r.what) + '<div class="muted">' + esc(r.point) + '</div></td><td>' + esc(r.staff) + '</td><td>' + esc(fmtDur(r.duration)) + '</td><td>' + (r.fails !== '0' ? '<span class="flag">' + esc(r.fails) + '</span>' : '0') + '</td><td>' + esc(r.distance ? r.distance + ' m' : '') + '</td><td class="flag">' + esc(r.flags) + '</td></tr>';
+      return '<tr class="click" onclick="showSub(\'' + esc(r.id) + '\')">' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(r.day)) + '</td>' : '') + '<td>' + esc(r.time) + '</td><td>' + esc(r.park) + '</td><td>' + esc(r.what) + '<div class="muted">' + esc(r.point) + '</div></td><td>' + esc(r.staff) + '</td><td>' + esc(fmtDur(r.duration)) + '</td><td>' + (String(r.fails) !== '0' && r.fails !== '' ? '<span class="flag">' + esc(r.fails) + '</span>' : '0') + '</td><td>' + esc(r.distance ? r.distance + ' m' : '') + '</td><td class="flag">' + esc(r.flags) + '</td></tr>';
     }).join('') + '</table></div></div>';
   if (j.audit && j.audit.length) {
-    h += '<div class="card"><h2>System log</h2><div class="scroll"><table class="tbl"><tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr>' +
-      j.audit.map(function (a) { return '<tr><td>' + esc(a.time) + '</td><td>' + esc(a.who) + '</td><td>' + esc(a.action) + '</td><td>' + esc(a.detail) + '</td></tr>'; }).join('') + '</table></div></div>';
+    h += '<div class="card"><h2>System log</h2><div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr>' +
+      j.audit.map(function (a) { return '<tr>' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(a.day)) + '</td>' : '') + '<td>' + esc(a.time) + '</td><td>' + esc(a.who) + '</td><td>' + esc(a.action) + '</td><td>' + esc(a.detail) + '</td></tr>'; }).join('') + '</table></div></div>';
   }
   $('mgrBody').innerHTML = h;
+}
+function fmtDayShort(d) {
+  if (!d) return '';
+  var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p = String(d).split('-');
+  return parseInt(p[2], 10) + ' ' + m[parseInt(p[1], 10) - 1] + ' ' + p[0];
 }
 function fmtDur(s) { s = parseInt(s, 10); if (isNaN(s)) return ''; if (s < 60) return s + ' s'; return Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; }
 async function showSub(id) {
@@ -1297,20 +1527,28 @@ function printCodes(parkId, cpId) {
 }
 
 // ---------------------------------------------------------------- settings
-async function renderSettings() {
+async function renderSettings(mode, parkId) {
+  mode = mode || 'rules';
   $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
   var j = await api('settingsGet', { session: S.mgr ? S.mgr.session : '' });
   if (!j.ok) { mgrErr(j); return; }
   S.setData = j;
   var s = j.settings;
+  // v1.3.5.2: Rules (season and rules) and each park are separate pages from the side menu
+  if (mode === 'park' || mode === 'new') {
+    var idx = -1;
+    j.parks.forEach(function (p, i) { if (p.id === parkId || p['Park ID'] === parkId) idx = i; });
+    $('mgrBody').innerHTML = mode === 'new' ? '<div class="card"><h2>Add a park</h2><p class="muted" style="margin:0">Fill in the new park and save. It then appears in the side menu.</p></div>' + parkForm(null, j.parks.length) :
+      (idx < 0 ? '<div class="card err">Park not found.</div>' : parkForm(j.parks[idx], idx));
+    return;
+  }
   var h = '<div class="card"><h2>Season mode</h2><p class="muted">Summer mode turns off the 24 C setpoint rule and the AC on with no customers rule so parks can pre-cool. AC off with customers in is always checked.</p>' +
     '<div class="yn" style="margin-top:10px"><button class="' + (s.SEASON_MODE !== 'SUMMER' ? 'on y' : 'y') + '" onclick="saveSeason(\'WINTER\')">WINTER</button><button class="' + (s.SEASON_MODE === 'SUMMER' ? 'on na' : 'na') + '" onclick="saveSeason(\'SUMMER\')">SUMMER</button></div></div>';
   var keys = ['AC_MIN_SETPOINT_WINTER', 'FRIDGE_MAX_C', 'FREEZER_MAX_C', 'STEPHEN_EMAIL', 'MARTIN_EMAIL', 'OPEN_EARLY_MIN', 'OPEN_DUE_MIN', 'OPEN_LATE_MIN', 'CLOSE_START_MIN', 'CLOSE_LATE_MIN',
     'ROUND_AFTER_OPEN_MIN', 'ROUND_EVERY_MIN', 'ROUND_WINDOW_MIN', 'ROUND_LATE_MIN', 'MIN_CHECKLIST_SEC', 'MIN_SEC_PER_ITEM', 'SUCCESSION_SEC', 'ENERGY_SUCCESSION_SEC', 'SCAN_MAX_AGE_MIN', 'SUMMARY_HOUR', 'ALERTS_START'];
   h += '<div class="card"><h2>Rules</h2>' + keys.map(function (k) { return '<label for="set_' + k + '">' + esc(k.replace(/_/g, ' ').toLowerCase()) + '</label><input id="set_' + k + '" value="' + esc(s[k]) + '">'; }).join('') +
     '<button class="btn b-orange" onclick="saveRules()">Save rules</button></div>';
-  j.parks.forEach(function (p, i) { h += parkForm(p, i); });
-  h += parkForm(null, j.parks.length);
+  h += '<p class="muted">Each park\'s hours, location and manager email are under Parks in the side menu.</p>';
   $('mgrBody').innerHTML = h;
 }
 function parkForm(p, i) {
@@ -1342,12 +1580,17 @@ async function savePark(i) {
   var j = await api('parkSave', { session: S.mgr.session, park: p });
   if (!j.ok) { alert(j.error); return; }
   alert('Saved.');
-  renderSettings();
+  // v1.3.5.2: keep the side menu park list up to date, then reopen this park's page
+  var bp = (S.boot && S.boot.parks) || [];
+  var hit = bp.filter(function (x) { return x.id === p['Park ID']; })[0];
+  if (hit) hit.name = p['Park Name']; else if (S.boot) bp.push({ id: p['Park ID'], name: p['Park Name'] });
+  S.mgrTab = 'park:' + p['Park ID'];
+  renderMgr();
 }
 async function saveSeason(m) {
   var j = await api('settingsSave', { session: S.mgr.session, settings: { SEASON_MODE: m } });
   if (!j.ok) { alert(j.error); return; }
-  renderSettings();
+  renderSettings('rules');
 }
 async function saveRules() {
   var out = {};
