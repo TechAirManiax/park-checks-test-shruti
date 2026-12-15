@@ -197,6 +197,9 @@ textarea{min-height:70px}
 .yn.sm button{padding:10px 8px;font-size:13px;min-height:44px}
 .ccrow .yn{flex:0 0 190px}
 .chips2{display:flex;flex-wrap:wrap;gap:6px}
+.cptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.cptile{display:flex;flex-direction:column;justify-content:flex-start;border:0;padding:0;text-align:left;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer;font-family:inherit}
+.cptile:hover{box-shadow:0 0 0 3px var(--orange)}.cpth{display:flex;align-items:center;gap:10px;color:#fff;padding:12px 14px}.cpth b{font-size:15px}.cptb{padding:12px 14px}
+.cpn{font-size:13px;color:var(--muted)}.cpn b{font-size:26px;color:var(--navy);margin-right:4px}.cpn small{display:block}.cpmix{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.cpmix span{background:#f1f4f7;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600;color:var(--navy)}
 .chips2 button{min-width:44px;min-height:40px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font:600 14px Poppins,Arial;color:var(--ink);cursor:pointer}
 .chips2 button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .chips2 button.low{color:var(--red)}.chips2 button.low.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -353,7 +356,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.1 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -398,7 +401,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8-TEST';
+var VERSION = '1.8.1-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -1701,28 +1704,64 @@ async function saveStaff() {
 
 // ---------------------------------------------------------------- check points
 var CP_TYPES = { AREA: 'Area checklist', AC: 'AC controller', ZONE: 'Hall zone temperature', FRIDGE: 'Fridge', FREEZER: 'Freezer', EXIT: 'Closing exit check' };
+// v1.8.1: Check points as park tiles. Pick a park to see its check points; the add form opens only when needed.
 async function renderCps() {
   $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
   var j = await api('cpList', { session: S.mgr ? S.mgr.session : '' });
   if (!j.ok) { mgrErr(j); return; }
   S.cpData = j;
+  S.cpType = S.cpType || 'ALL';
+  drawCps();
+}
+function drawCps() {
+  var j = S.cpData;
   var parkOpts = j.parks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
   var typeOpts = Object.keys(CP_TYPES).map(function (t) { return '<option value="' + t + '">' + CP_TYPES[t] + '</option>'; }).join('');
-  var h = '<div class="card"><h2 id="cpHead">Add check point</h2><input type="hidden" id="cpId">' +
+  var h = '<div class="card hide" id="cpFormCard"><h2 id="cpHead">Add check point</h2><input type="hidden" id="cpId">' +
     '<div class="grid2"><div><label for="cpPark">Park</label><select id="cpPark" onchange="cpPreview()">' + parkOpts + '</select></div><div><label for="cpType">Type</label><select id="cpType" onchange="cpTypeChange()">' + typeOpts + '</select></div></div>' +
     '<label for="cpName">Name (as staff will see it, e.g. AC 3 Court left)</label><input id="cpName">' +
     '<div id="cpLists"><label>Checklists done here</label>' + j.checklists.map(function (c) { return '<label style="text-transform:none;font-size:14px;color:var(--ink);font-weight:500"><input type="checkbox" class="cpl" value="' + esc(c.id) + '" style="width:auto"> ' + esc(c.name) + '</label>'; }).join('') + '</div>' +
     '<div id="cpEditOnly" class="hide"><label for="cpActive">Active</label><select id="cpActive"><option>Yes</option><option>No</option></select></div>' +
     '<div id="cpNote" class="okmsg"></div>' +
-    '<button class="btn b-orange" onclick="saveCp()">Save</button><button class="link" id="cpClear" onclick="renderCps()">Clear</button></div>';
-  j.parks.forEach(function (p) {
-    var rows = j.rows.filter(function (r) { return r.park === p.id; });
-    h += '<div class="card"><h2>' + esc(p.name) + ' (' + rows.length + ')</h2><button class="btn b-navy" onclick="printCodes(\'' + esc(p.id) + '\')">Print all active codes</button><div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Name</th><th>Type</th><th>Active</th><th></th></tr>' +
-      rows.map(function (r) { return '<tr><td>' + esc(r.name) + '<div class="muted">' + esc(r.id) + (r.checklists ? ', ' + esc(r.checklists) : '') + '</div></td><td>' + esc(CP_TYPES[r.type] || r.type) + '</td><td>' + esc(r.active) + '</td><td style="white-space:nowrap"><button class="link" style="margin:0 8px 0 0" onclick="editCp(\'' + esc(r.id) + '\')">Edit</button><button class="link" style="margin:0 8px 0 0" onclick="printCodes(null,\'' + esc(r.id) + '\')">Print</button><button class="link" style="margin:0" onclick="reissueCp(\'' + esc(r.id) + '\')">New code</button></td></tr>'; }).join('') +
-      '</table></div></div>';
-  });
+    '<button class="btn b-orange" onclick="saveCp()">Save</button><button class="link" id="cpClear" onclick="drawCps()">Cancel</button></div>';
+  var count = function (rows, t) { return rows.filter(function (r) { return r.type === t && r.active !== 'No'; }).length; };
+  if (!S.cpPark) {
+    h += '<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="margin-right:auto"><h2 style="margin:0">Check points</h2><p class="muted" style="margin:4px 0 0">Pick a park to see, edit and print its check points.</p></div>' +
+      '<button class="btn b-orange" style="width:auto;margin:0" onclick="cpAdd()">+ Add check point</button></div><div class="cptiles">' +
+      j.parks.map(function (p) {
+        var rows = j.rows.filter(function (r) { return r.park === p.id; }), act = rows.filter(function (r) { return r.active !== 'No'; }).length;
+        var mix = Object.keys(CP_TYPES).map(function (t) { var n = count(rows, t); return n ? '<span>' + n + ' ' + esc(CP_SHORT[t]) + '</span>' : ''; }).join('');
+        return '<button class="cptile" onclick="S.cpPark=\'' + esc(p.id) + '\';S.cpType=\'ALL\';drawCps()"><div class="cpth" style="background:' + parkColor(p.id) + '"><span class="pbadge">' + esc(p.id) + '</span><b>' + esc(p.name) + '</b></div>' +
+          '<div class="cptb"><div class="cpn"><b>' + act + '</b> active' + (rows.length > act ? '<small>' + (rows.length - act) + ' inactive</small>' : '') + '</div><div class="cpmix">' + (mix || '<span class="muted">No check points yet</span>') + '</div></div></button>';
+      }).join('') + '</div>';
+  } else {
+    var p = j.parks.filter(function (x) { return x.id === S.cpPark; })[0] || { id: S.cpPark, name: S.cpPark };
+    var all = j.rows.filter(function (r) { return r.park === p.id; });
+    var types = Object.keys(CP_TYPES).filter(function (t) { return all.some(function (r) { return r.type === t; }); });
+    var rows = all.filter(function (r) { return (S.cpType === 'ALL' || r.type === S.cpType) && (S.cpInactive || r.active !== 'No'); });
+    var inact = all.filter(function (r) { return r.active === 'No'; }).length;
+    h += '<div class="card"><button class="link" style="margin:0 0 8px" onclick="S.cpPark=null;drawCps()">&#8592; All parks</button>' +
+      '<div class="phd" style="background:' + parkColor(p.id) + ';border-radius:12px"><span class="pbadge">' + esc(p.id) + '</span><div style="flex:1"><h2>' + esc(p.name) + '</h2><small>' + all.filter(function (r) { return r.active !== 'No'; }).length + ' active check points</small></div></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="btn b-navy" style="width:auto;margin:0" onclick="printCodes(\'' + esc(p.id) + '\')">Print all active codes</button>' +
+      '<button class="btn b-orange" style="width:auto;margin:0" onclick="cpAdd(\'' + esc(p.id) + '\')">+ Add check point here</button></div>' +
+      '<div class="fchips">' + [['ALL', 'All']].concat(types.map(function (t) { return [t, CP_SHORT[t]]; })).map(function (t) {
+        var n = t[0] === 'ALL' ? all.filter(function (r) { return S.cpInactive || r.active !== 'No'; }).length : all.filter(function (r) { return r.type === t[0] && (S.cpInactive || r.active !== 'No'); }).length;
+        return '<button class="fchip' + (S.cpType === t[0] ? ' on' : '') + '" onclick="S.cpType=\'' + t[0] + '\';drawCps()">' + esc(t[1]) + ' ' + n + '</button>';
+      }).join('') + (inact ? '<button class="fchip' + (S.cpInactive ? ' on' : '') + '" style="margin-left:auto" onclick="S.cpInactive=!S.cpInactive;drawCps()">Show inactive (' + inact + ')</button>' : '') + '</div>' +
+      '<div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>Name</th><th>Type</th><th>Active</th><th></th></tr>' +
+      rows.map(function (r) { return '<tr' + (r.active === 'No' ? ' style="opacity:.55"' : '') + '><td>' + esc(r.name) + '<div class="muted">' + esc(r.id) + (r.checklists ? ', ' + esc(r.checklists) : '') + '</div></td><td>' + esc(CP_TYPES[r.type] || r.type) + '</td><td>' + esc(r.active) + '</td><td style="white-space:nowrap"><button class="link" style="margin:0 8px 0 0" onclick="editCp(\'' + esc(r.id) + '\')">Edit</button><button class="link" style="margin:0 8px 0 0" onclick="printCodes(null,\'' + esc(r.id) + '\')">Print</button><button class="link" style="margin:0" onclick="reissueCp(\'' + esc(r.id) + '\')">New code</button></td></tr>'; }).join('') +
+      (rows.length ? '' : '<tr><td colspan="4" class="muted">None.</td></tr>') + '</table></div></div>';
+  }
   $('mgrBody').innerHTML = h;
   cpTypeChange();
+}
+var CP_SHORT = { AREA: 'Area', AC: 'AC', ZONE: 'Zone', FRIDGE: 'Fridge', FREEZER: 'Freezer', EXIT: 'Exit' };
+function cpAdd(park) {
+  show('cpFormCard');
+  if (park) $('cpPark').value = park;
+  cpPreview();
+  window.scrollTo(0, 0);
+  $('cpName').focus();
 }
 function cpTypeChange() { if ($('cpType').value === 'AREA') show('cpLists'); else hide('cpLists'); cpPreview(); }
 // v1.3.1: show the ID a new point will get, so a wrong park or type is seen before saving
@@ -1741,7 +1780,7 @@ function editCp(id) {
   $('cpId').value = r.id; $('cpPark').value = r.park; $('cpType').value = r.type; $('cpName').value = r.name; $('cpActive').value = r.active || 'Yes';
   var lists = String(r.checklists || '').split(',');
   Array.prototype.forEach.call(document.querySelectorAll('.cpl'), function (b) { b.checked = lists.indexOf(b.value) > -1; });
-  show('cpEditOnly'); cpTypeChange();
+  show('cpFormCard'); show('cpEditOnly'); cpTypeChange();
   // v1.3.1: park and type are fixed once a point exists (its ID is built from them)
   $('cpPark').disabled = true; $('cpType').disabled = true;
   $('cpNote').innerHTML = 'Editing <b>' + esc(r.id) + '</b>. Park and type can\'t be changed. To move a point, set it to inactive and add a new one.';
