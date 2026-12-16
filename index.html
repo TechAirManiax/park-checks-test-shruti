@@ -356,7 +356,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.1 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.4 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -401,7 +401,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.1-TEST';
+var VERSION = '1.8.4-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -693,7 +693,8 @@ function sigDone() {
 }
 // v1.3.2: forms where a NO is a normal answer (no photo or comment needed). Same list as SENSITIVE_CHECKLISTS in Code.gs
 var NO_PHOTO_FORMS = ['FIRST-AID'];
-function noPhotoForm() { return !!(S.cl && NO_PHOTO_FORMS.indexOf(S.cl.id) > -1); }
+// v1.8.3: office checklists (IDs starting OFF-) also take a comment on a NO, without a photo
+function noPhotoForm() { return !!(S.cl && (NO_PHOTO_FORMS.indexOf(S.cl.id) > -1 || /^OFF-/.test(S.cl.id))); }
 function ans(no) { if (!S.answers[no]) S.answers[no] = {}; return S.answers[no]; }
 function setA(no, v, btn) {
   ans(no).v = v;
@@ -989,7 +990,7 @@ function drawNav() {
     ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']].concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : [])],
     ['Health and safety', (r === 'HSE' || rk >= 3) ? [['health', 'Health and safety']] : []],
     ['CCTV', cctvItems],
-    ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']] : []).concat((r === 'HSE' || r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
+    ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']] : []).concat((r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
   ];
   var btn = function (t, label, extra) { return '<button class="' + (S.mgrTab === t ? 'on' : '') + '" onclick="mgrTab(\'' + t + '\')">' + (extra || '') + label + '</button>'; };
   if (rk >= 3) {
@@ -1346,17 +1347,37 @@ async function runHealth() {
 }
 
 // v1.3.2: Office checks (CCTV, Admin, Accounts). Placeholder only, on hold until Martin decides what goes in.
-var OFFICE_TABS = [['cctv', 'CCTV'], ['admin', 'Admin'], ['accounts', 'Accounts']];
-function renderOffice() {
-  // HSE sees CCTV, Accounts sees Admin and Accounts, Ops HOD and C-level see all three
-  var mine = OFFICE_TABS.filter(function (t) { return S.mgr.role === 'HSE' ? t[0] === 'cctv' : (S.mgr.role === 'ACCOUNTS' ? t[0] !== 'cctv' : true); });
+// v1.8.2: the old CCTV tab is gone; CCTV has its own pages in the CCTV menu
+var OFFICE_TABS = [['admin', 'Admin'], ['accounts', 'Accounts']];
+// v1.8.3: Office checks show today's Admin and Accounts checklists with their status
+async function renderOffice() {
+  var mine = OFFICE_TABS;
   if (!mine.some(function (t) { return t[0] === S.officeTab; })) S.officeTab = mine[0][0];
-  var name = OFFICE_TABS.filter(function (t) { return t[0] === S.officeTab; })[0][1];
-  $('mgrBody').innerHTML = '<div class="card"><h2>Office checks</h2>' +
+  var day = S.officeDate || todayDubai();
+  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  var j = await api('officeStatus', { session: S.mgr ? S.mgr.session : '', date: day });
+  if (S.mgrTab !== 'office') return;
+  if (!j.ok) { mgrErr(j); return; }
+  var key = S.officeTab === 'admin' ? '-ADMIN-' : '-ACC-';
+  var items = j.items.filter(function (it) { return it.id.indexOf(key) > -1; });
+  var lists = j.lists.filter(function (l) { return l.id.indexOf(key) > -1; });
+  var stc = function (s) { return { DONE: ['ok', 'Done'], LATE: ['late', 'Late'], MISSED: ['miss', 'Missed'], OVERDUE: ['late', 'Overdue'], OPEN: ['due', 'Due now'], UPCOMING: ['wait', 'Not yet due'] }[s] || ['wait', s]; };
+  var h = '<div class="card"><h2>Office checks</h2>' +
     '<div class="seg">' + mine.map(function (t) { return '<button class="' + (S.officeTab === t[0] ? 'on' : '') + '" onclick="S.officeTab=\'' + t[0] + '\';renderOffice()">' + t[1] + '</button>'; }).join('') + '</div>' +
-    (S.officeTab === 'cctv' ? '<div class="soon"><b>CCTV checks</b><p class="muted">CCTV rounds and observations now have their own pages in the CCTV menu.</p>' +
-      '<button class="btn b-navy" style="width:auto;margin-top:8px" onclick="mgrTab(\'' + (roleRank(S.mgr.role) >= 3 ? 'cctv' : 'obs') + '\')">Open CCTV</button></div></div>' :
-    '<div class="soon"><b>' + name + ' checks</b><p class="muted">Coming soon. These checklists will be added here.</p></div></div>');
+    '<label for="offDate">Date</label><input type="date" id="offDate" value="' + esc(day) + '" onchange="S.officeDate=this.value;renderOffice()" style="max-width:220px"></div>';
+  if (!lists.length) {
+    h += '<div class="card"><div class="soon"><b>Not set up yet</b><p class="muted">Add the ' + (S.officeTab === 'admin' ? 'Admin' : 'Accounts') + ' checklists in the Templates tab (Checklist IDs starting OFF-), and an office check point for them.</p></div></div>';
+  } else if (!items.length) {
+    h += '<div class="card muted">No ' + (S.officeTab === 'admin' ? 'Admin' : 'Accounts') + ' checklists are due on this day.</div>';
+  } else {
+    h += '<div class="card"><div class="scroll"><table class="tbl"><tr><th>Checklist</th><th>When</th><th>Status</th><th>Done by</th><th>No answers</th></tr>' +
+      items.map(function (it) {
+        var s = stc(it.status);
+        return '<tr' + (it.subId ? ' class="click" onclick="showSub(\'' + esc(it.subId) + '\')"' : '') + '><td>' + esc(it.name) + '<div class="muted">' + esc(it.parkName) + '</div></td><td>' + esc(it.slot) + '<div class="muted">' + esc(it.window) + '</div></td>' +
+          '<td><span class="stc st-' + s[0] + '"><i></i>' + s[1] + '</span></td><td>' + esc(it.by ? it.by + ', ' + it.at : '') + '</td><td>' + (it.fails ? '<span class="flag">' + it.fails + '</span>' : (it.subId ? '0' : '')) + '</td></tr>';
+      }).join('') + '</table></div></div>';
+  }
+  $('mgrBody').innerHTML = h;
 }
 function openNav() { $('mgrNav').classList.add('open'); show('navShade'); }
 function closeNav() { $('mgrNav').classList.remove('open'); hide('navShade'); }
@@ -1520,11 +1541,11 @@ async function closeAlert(id) {
 }
 // v1.3.5.2: alerts as small tiles in priority groups, with park filter and Open / Closed
 var ALERT_GROUPS = [
-  ['now', 'Needs action now', 'var(--red)', ['CHECK_FAIL', 'TEMPERATURE', 'FIRST_AID', 'AC_RULE', 'CLOSING_ENERGY'], 'Failed items, temperatures, energy and first aid'],
-  ['late', 'Overdue and missed', 'var(--amber)', ['OVERDUE', 'MISSED'], 'Checks not done on time'],
+  ['now', 'Needs action now', 'var(--red)', ['CHECK_FAIL', 'TEMPERATURE', 'FIRST_AID', 'AC_RULE', 'CLOSING_ENERGY', 'OFFICE_FAIL'], 'Failed items, temperatures, energy and first aid'],
+  ['late', 'Overdue and missed', 'var(--amber)', ['OVERDUE', 'MISSED', 'OFFICE_MISSED'], 'Checks not done on time'],
   ['review', 'For review', 'var(--blue)', ['FALSIFICATION'], 'Checks flagged as too fast, outside the park or without location']
 ];
-var ALERT_NAMES = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' };
+var ALERT_NAMES = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review', OFFICE_FAIL: 'Office check: No answer', OFFICE_MISSED: 'Office check missed' };
 function alertGroup(a) { for (var i = 0; i < ALERT_GROUPS.length; i++) if (ALERT_GROUPS[i][3].indexOf(a.type) > -1) return ALERT_GROUPS[i]; return ALERT_GROUPS[0]; }
 function alertPeriods() { return [['all', 'All dates']].concat(LOG_PERIODS); }
 async function renderAlerts() {
@@ -1830,7 +1851,7 @@ async function renderSettings(mode, parkId) {
   }
   var h = '<div class="card"><h2>Season mode</h2><p class="muted">Summer mode turns off the 24 C setpoint rule and the AC on with no customers rule so parks can pre-cool. AC off with customers in is always checked.</p>' +
     '<div class="yn" style="margin-top:10px"><button class="' + (s.SEASON_MODE !== 'SUMMER' ? 'on y' : 'y') + '" onclick="saveSeason(\'WINTER\')">WINTER</button><button class="' + (s.SEASON_MODE === 'SUMMER' ? 'on na' : 'na') + '" onclick="saveSeason(\'SUMMER\')">SUMMER</button></div></div>';
-  var keys = ['AC_MIN_SETPOINT_WINTER', 'FRIDGE_MAX_C', 'FREEZER_MAX_C', 'STEPHEN_EMAIL', 'MARTIN_EMAIL', 'OPEN_EARLY_MIN', 'OPEN_DUE_MIN', 'OPEN_LATE_MIN', 'CLOSE_START_MIN', 'CLOSE_LATE_MIN',
+  var keys = ['AC_MIN_SETPOINT_WINTER', 'FRIDGE_MAX_C', 'FREEZER_MAX_C', 'STEPHEN_EMAIL', 'MARTIN_EMAIL', 'OPEN_EARLY_MIN', 'OPEN_DUE_MIN', 'OPEN_LATE_MIN', 'CLOSE_START_MIN', 'CLOSE_GRACE_MIN', 'CLOSE_LATE_MIN',
     'ROUND_AFTER_OPEN_MIN', 'ROUND_EVERY_MIN', 'ROUND_WINDOW_MIN', 'ROUND_LATE_MIN', 'MIN_CHECKLIST_SEC', 'MIN_SEC_PER_ITEM', 'SUCCESSION_SEC', 'ENERGY_SUCCESSION_SEC', 'SCAN_MAX_AGE_MIN', 'SUMMARY_HOUR', 'ALERTS_START'];
   h += '<div class="card"><h2>Rules</h2>' + keys.map(function (k) { return '<label for="set_' + k + '">' + esc(k.replace(/_/g, ' ').toLowerCase()) + '</label><input id="set_' + k + '" value="' + esc(s[k]) + '">'; }).join('') +
     '<button class="btn b-orange" onclick="saveRules()">Save rules</button></div>';
