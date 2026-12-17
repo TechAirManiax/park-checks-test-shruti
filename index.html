@@ -155,6 +155,12 @@ textarea{min-height:70px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}
 .tile{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .tile b{display:block;font-size:24px;color:var(--navy)}
+/* v1.8.6: loading spinner, busy keypad, clickable dashboard tiles */
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #c5ccd3;border-top-color:var(--navy);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading{display:flex;align-items:center;gap:4px;padding:18px;color:var(--muted)}
+#pinModal.busy .pad,#pinModal.busy #pinWho{opacity:.4;pointer-events:none}
+button.tile{border:0;font-family:inherit;text-align:left;cursor:pointer;width:100%}button.tile.on{outline:3px solid var(--navy)}
 .tile small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .tile.red b{color:var(--red)}.tile.amber b{color:#b88600}.tile.green b{color:var(--ok)}
 .parks{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
@@ -356,7 +362,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.5 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.6 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -401,7 +407,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.5-TEST';
+var VERSION = '1.8.6-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -419,7 +425,15 @@ function todayDubai() {
   return d.toISOString().substring(0, 10);
 }
 
+// v1.8.6: a manager page that was left while it loaded does not draw over the new page
+var LOADING = '<div class="card loading"><span class="spin"></span>Loading</div>';
 async function api(action, payload) {
+  var seq = S.mgrSeq;
+  var j = await apiCall(action, payload);
+  if (payload && payload.session && action !== 'logout' && seq !== S.mgrSeq) return new Promise(function () {});
+  return j;
+}
+async function apiCall(action, payload) {
   var body = Object.assign({ action: action }, payload || {});
   var waits = [0, 1500, 3000];
   var lastErr = null;
@@ -444,18 +458,33 @@ function view(id) {
 }
 
 // ---------------------------------------------------------------- boot
-async function boot() {
-  var j = await api('bootstrap');
-  if (!j.ok) { $('bootErr').textContent = j.error || 'Could not load.'; show('bootErr'); return; }
+// v1.8.6 speed: the phone keeps the last park and staff list, so the home screen shows at once.
+// The fresh list is loaded in the background; what was already picked stays picked.
+function applyBoot(j, first) {
   S.boot = j;
-  var sp = $('selPark');
+  var sp = $('selPark'), keepPark = first ? '' : sp.value, keepStaff = first ? '' : $('selStaff').value;
   // v1.3.5.3: no park is chosen when the page opens. Staff pick the park first, then their name.
   sp.innerHTML = '<option value="">Select park</option>' + j.parks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
-  sp.value = '';
-  onPark();
+  sp.value = j.parks.some(function (p) { return p.id === keepPark; }) ? keepPark : '';
+  if (first || sp.value !== keepPark) onPark();
+  else {
+    var list = j.staff.filter(function (s) { return s.park === sp.value || s.park === 'ALL'; });
+    if (sp.value) $('selStaff').innerHTML = '<option value="">Select your name</option>' + list.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
+    if (list.some(function (s) { return s.id === keepStaff; })) $('selStaff').value = keepStaff;
+  }
+}
+async function boot() {
+  var shown = false, saved = lsGet('mxpc_boot');
+  if (saved) { try { var c = JSON.parse(saved); if (c && c.ok && c.parks && c.staff) { applyBoot(c, true); shown = true; } } catch (e) {} }
   var sess = ssGet('mxpc_session');
   if (sess) { try { S.mgr = JSON.parse(sess); } catch (e) { S.mgr = null; } }
-  view('vHome');
+  if (shown) view('vHome');
+  var j = await api('bootstrap');
+  if (!j.ok) { if (!shown) { $('bootErr').textContent = j.error || 'Could not load.'; show('bootErr'); } return; }
+  var txt = JSON.stringify(j);
+  lsSet('mxpc_boot', txt);
+  if (!shown) { applyBoot(j, true); view('vHome'); }
+  else if (txt !== saved) applyBoot(j, false);
 }
 function onPark() {
   var park = $('selPark').value;
@@ -580,7 +609,7 @@ function scanTick() {
   requestAnimationFrame(scanTick);
 }
 async function onCode(code) {
-  $('scanMsg').textContent = 'Checking code';
+  $('scanMsg').innerHTML = '<span class="spin"></span>Checking code';
   var j = await api('scan', { code: code, staffId: $('selStaff').value });
   if (!j.ok && j.stop) { stopScan(); alert(j.error); view('vHome'); return; } // v1.3.5.1: not set up for this park, nothing opens
   if (!j.ok) { $('scanMsg').textContent = j.error; setTimeout(function () { if ($('vScan').classList.contains('hide') === false) startScan(); }, 2500); return; }
@@ -639,12 +668,13 @@ function inputFor(it) {
       (it.type === 'NUMBERNA' ? '<div class="yn" style="margin-top:8px"><button class="na" onclick="setNA(\'' + it.no + '\',this)">Not in use (N/A)</button></div>' : '');
   }
   // v1.3.1: new answer types
-  if (it.type === 'PHOTO') {
-    return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="pickPhoto(\'' + it.no + '\')">Take photo</button><img id="thp_' + it.no + '" class="thumb hide" alt="">';
+  // v1.8.6: PHOTOOPT and SIGNATUREOPT are the same, but can be left empty ("if applicable")
+  if (it.type === 'PHOTO' || it.type === 'PHOTOOPT') {
+    return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="pickPhoto(\'' + it.no + '\')">Take photo' + (it.type === 'PHOTOOPT' ? ' (if applicable)' : '') + '</button><img id="thp_' + it.no + '" class="thumb hide" alt="">';
   }
   // v1.3.2: signature on screen, saved as an image
-  if (it.type === 'SIGNATURE') {
-    return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="openSig(\'' + it.no + '\')">Tap to sign</button><img id="sig_' + it.no + '" class="sigImg hide" alt="Signature">';
+  if (it.type === 'SIGNATURE' || it.type === 'SIGNATUREOPT') {
+    return '<button class="photoBtn" style="border-color:var(--blue);color:var(--blue)" onclick="openSig(\'' + it.no + '\')">Tap to sign' + (it.type === 'SIGNATUREOPT' ? ' (if applicable)' : '') + '</button><img id="sig_' + it.no + '" class="sigImg hide" alt="Signature">';
   }
   if (it.type === 'DATE' || it.type === 'DATEOPT' || it.type === 'TIME' || it.type === 'DATETIME') {
     var t = { DATE: 'date', DATEOPT: 'date', TIME: 'time', DATETIME: 'datetime-local' }[it.type];
@@ -724,7 +754,7 @@ function formProblems() {
   var missing = 0, needPhoto = 0;
   S.cl.items.forEach(function (it) {
     var a = S.answers[it.no] || {};
-    if (it.type !== 'TEXT' && it.type !== 'DATEOPT' && !String(a.v || '').trim()) missing++;
+    if (['TEXT', 'DATEOPT', 'PHOTOOPT', 'SIGNATUREOPT'].indexOf(it.type) < 0 && !String(a.v || '').trim()) missing++;
     if (a.v === 'NO' && ((!noPhotoForm() && !a.photo) || !String(a.c || '').trim())) needPhoto++;
   });
   return { missing: missing, needPhoto: needPhoto };
@@ -904,17 +934,18 @@ function padKey(k) {
 async function pinDone() {
   if (S.pin.length !== 6) return;
   S.busy = true;
+  $('pinModal').classList.add('busy');
   var err = null;
   try {
     if (S.pinMode === 'login') err = await doLogin();
     else err = await doSubmit();
-  } finally { S.busy = false; }
+  } finally { S.busy = false; $('pinModal').classList.remove('busy'); }
   if (err) { $('pinErr').textContent = err; show('pinErr'); S.pin = ''; drawDots(); }
 }
 async function doLogin() {
   var sid = $('pinStaff').value;
   if (!sid) return 'Choose your name.';
-  $('pinSub').textContent = 'Checking';
+  $('pinSub').innerHTML = '<span class="spin"></span>Checking your PIN, please wait';
   var j = await api('login', { staffId: sid, pin: S.pin });
   $('pinSub').textContent = 'Choose your name and enter your PIN.';
   if (!j.ok) return j.error;
@@ -940,7 +971,7 @@ async function doSubmit() {
     if (e.reason === 'Other (comment)' && e.comment) e.reason = 'Other: ' + e.comment;
     payload.energy = e;
   }
-  $('pinSub').textContent = 'Sending';
+  $('pinSub').innerHTML = '<span class="spin"></span>Sending your check, please wait. Do not close this page.';
   var r = await api('submit', payload);
   if (!r.ok) { $('pinSub').textContent = 'Your PIN signs this check as yours.'; return r.error; }
   closePin();
@@ -959,14 +990,18 @@ function openManager() {
 }
 function roleRank(r) { return { JUNIOR: 1, MANAGER: 2, HSE: 2, ACCOUNTS: 2, CCTV: 2, OPSHOD: 3, CLEVEL: 4 }[r] || 0; }
 function renderMgr() {
+  S.mgrSeq = (S.mgrSeq || 0) + 1;
+  if (S.mgrTab !== 'dash') S.dashFilter = null;
   view('vMgr');
   closeNav();
   drawNav();
   var t = S.mgrTab;
+  // v1.8.6: the page shows at once with a loading card while its data comes in
+  if (t !== 'dash' || !S.dashData) $('mgrBody').innerHTML = LOADING;
   if (t.indexOf('park:') === 0) return renderSettings('park', t.substring(5));
   if (t === 'rules') return renderSettings('rules');
   if (t === 'newpark') return renderSettings('new');
-  ({ dash: renderDash, alerts: renderAlerts, log: renderLog, reports: renderReports, health: renderHealth, cctvsum: renderCsum, cctv: renderCctv, obs: renderObs, crep: renderCrep, csum: renderCsum, staff: renderStaff, cps: renderCps, office: renderOffice, settings: function () { renderSettings('rules'); } })[t]();
+  ({ dash: renderDash, alerts: renderAlerts, flags: renderAlerts, log: renderLog, reports: renderReports, health: renderHealth, cctvsum: renderCsum, cctv: renderCctv, obs: renderObs, crep: renderCrep, csum: renderCsum, staff: renderStaff, cps: renderCps, office: renderOffice, settings: function () { renderSettings('rules'); } })[t]();
 }
 function drawNav() {
   // v1.3.5.2: side menu in groups. Park checks, CCTV, Setup, Parks (each park opens its own settings)
@@ -987,7 +1022,7 @@ function drawNav() {
     return;
   }
   var groups = [
-    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts'], ['log', 'Log']].concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : [])],
+    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts']].concat(rk >= 3 ? [['flags', 'Flags for review']] : []).concat([['log', 'Log']]).concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : [])],
     ['Health and safety', (r === 'HSE' || rk >= 3) ? [['health', 'Health and safety']] : []],
     ['CCTV', cctvItems],
     ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']] : []).concat((r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
@@ -1051,7 +1086,7 @@ function repInputs() {
 }
 async function fetchRecords(full) {
   var q = repInputs(); q.full = !!full;
-  $('repOut').innerHTML = '<div class="card muted">Loading every check in this period. This can take a few seconds.</div>';
+  $('repOut').innerHTML = '<div class="card loading"><span class="spin"></span>Loading every check in this period. This can take a few seconds.</div>';
   var j = await api('records', q);
   if (!j.ok) { $('repOut').innerHTML = '<div class="card err">' + esc(j.error) + '</div>'; return null; }
   return j;
@@ -1196,7 +1231,7 @@ async function runReport() {
   S.rep.park = $('repPark').value;
   var r = repRange(S.rep.kind) || [$('repFrom').value, $('repTo').value];
   S.rep.from = r[0]; S.rep.to = r[1];
-  $('repOut').innerHTML = '<div class="card muted">Loading the report. This can take a few seconds for a long period.</div>';
+  $('repOut').innerHTML = '<div class="card loading"><span class="spin"></span>Loading the report. This can take a few seconds for a long period.</div>';
   var j = await api('report', { session: S.mgr.session, from: r[0], to: r[1], park: S.rep.park });
   if (!j.ok) { $('repOut').innerHTML = '<div class="card err">' + esc(j.error) + '</div>'; return; }
   S.repData = j; // v1.3.5.2: kept for the Excel download
@@ -1318,7 +1353,7 @@ async function runHealth() {
   S.hs.park = $('hsPark').value;
   var r = repRange(S.hs.kind) || [$('hsFrom').value, $('hsTo').value];
   S.hs.from = r[0]; S.hs.to = r[1];
-  $('hsOut').innerHTML = '<div class="card muted">Loading</div>';
+  $('hsOut').innerHTML = LOADING;
   var j = await api('health', { session: S.mgr.session, from: r[0], to: r[1], park: S.hs.park });
   if (!j.ok) { $('hsOut').innerHTML = '<div class="card err">' + esc(j.error) + '</div>'; return; }
   var tbl = function (head, rows) { return rows.length ? '<div class="scroll"><table class="tbl"><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + rows.join('') + '</table></div>' : '<p class="muted">Nothing in this period.</p>'; };
@@ -1354,7 +1389,7 @@ async function renderOffice() {
   var mine = OFFICE_TABS;
   if (!mine.some(function (t) { return t[0] === S.officeTab; })) S.officeTab = mine[0][0];
   var day = S.officeDate || todayDubai();
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  $('mgrBody').innerHTML = LOADING;
   var j = await api('officeStatus', { session: S.mgr ? S.mgr.session : '', date: day });
   if (S.mgrTab !== 'office') return;
   if (!j.ok) { mgrErr(j); return; }
@@ -1381,7 +1416,13 @@ async function renderOffice() {
 }
 function openNav() { $('mgrNav').classList.add('open'); show('navShade'); }
 function closeNav() { $('mgrNav').classList.remove('open'); hide('navShade'); }
-function logout() { S.mgr = null; ssSet('mxpc_session', null); goHome(); }
+function logout() {
+  // v1.8.6: end the session on the server too
+  if (S.mgr && S.mgr.session) apiCall('logout', { session: S.mgr.session });
+  S.mgrSeq = (S.mgrSeq || 0) + 1;
+  if (dashTimer) { clearTimeout(dashTimer); dashTimer = null; }
+  S.mgr = null; S.dashData = null; ssSet('mxpc_session', null); goHome();
+}
 function mgrErr(j) {
   if (!S.mgr) { $('mgrBody').innerHTML = '<div class="err">' + esc(j.error) + '</div>'; setTimeout(function () { askPin('login'); }, 600); return; }
   $('mgrBody').innerHTML = '<div class="err">' + esc(j.error) + '</div>';
@@ -1391,7 +1432,7 @@ var dashTimer = null;
 async function renderDash() {
   if (dashTimer) { clearTimeout(dashTimer); dashTimer = null; }
   var day = S.dashDate || todayDubai();
-  if (!S.dashData || S.dashData.date !== day) $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  if (!S.dashData || S.dashData.date !== day) $('mgrBody').innerHTML = LOADING;
   var j = await api('dashboard', { session: S.mgr ? S.mgr.session : '', date: day });
   if (!j.ok) { mgrErr(j); return; }
   if (S.mgrTab !== 'dash') return;
@@ -1483,7 +1524,7 @@ function parkProgress(p) {
   var pct = due ? Math.round(done * 100 / due) : null;
   var col = pct === null ? '#c5ccd3' : (pct >= 90 ? 'var(--ok)' : (pct >= 70 ? 'var(--amber)' : 'var(--red)'));
   return '<div class="pbox"><div class="ptop"><span class="pct" style="white-space:nowrap;color:' + col + '">' + (pct === null ? '--' : pct + '%') + (pct === null ? '' : '<small style="font-size:12px;font-weight:600"> done</small>') + '</span>' +
-    '<span class="muted">' + (pct === null ? 'Nothing due yet' : done + ' of ' + due + ' due') + '</span></div>' +
+    '<span class="muted">' + (pct === null ? 'Nothing due yet' : done + ' done of ' + due + ' past their time') + '</span></div>' +
     '<div class="pbar"><span style="width:' + (pct === null ? 0 : pct) + '%;background:' + parkColor(p.id) + '"></span></div>' +
     '<div class="muted">' + c.DONE + ' on time . ' + c.LATE + ' late . ' + missed + ' missed . ' + c.OVERDUE + ' overdue . ' + c.OPEN + ' due now . ' + c.UPCOMING + ' to come</div>' +
     (per ? '<div class="muted">Weekly and monthly: ' + [[pc.DONE + pc.LATE, 'done'], [pc.OPEN + pc.UPCOMING, 'open'], [pc.MISSED + pc.OVERDUE, 'missed']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' . ') + '</div>' : '') + '</div>';
@@ -1496,13 +1537,11 @@ function drawDash() {
   var h = '<div class="card"><div><div><label for="dDate">Date</label><input type="date" id="dDate" value="' + esc(j.date) + '" onchange="S.dashDate=this.value;renderDash()"></div>' +
     '</div>' +
     '<p class="muted" style="margin-top:8px">' + (j.date === j.today ? 'Live at ' + esc(j.now) + ', refreshes every minute. ' : '') + 'Season mode ' + esc(j.season) + '.</p></div>';
-  h += '<div class="tiles">' +
-    '<div class="tile green"><b>' + c.DONE + '</b><small>On time</small></div>' +
-    '<div class="tile amber"><b>' + c.LATE + '</b><small>Late</small></div>' +
-    '<div class="tile red"><b>' + c.MISSED + '</b><small>Missed</small></div>' +
-    '<div class="tile amber"><b>' + c.OVERDUE + '</b><small>Overdue (still possible)</small></div>' +
-    '<div class="tile"><b>' + c.OPEN + '</b><small>Due now</small></div>' +
-    '<div class="tile red"><b>' + fails + '</b><small>Failed items</small></div></div>'; // v1.3.5.3: open alerts are on the Alerts page only
+  // v1.8.6: each tile opens the list of those checks across the parks
+  var tl = function (k, cls, n, label) { return '<button class="tile ' + cls + (S.dashFilter === k ? ' on' : '') + '" onclick="dashFilter(\'' + k + '\')"><b>' + n + '</b><small>' + label + '</small></button>'; };
+  h += '<div class="tiles">' + tl('DONE', 'green', c.DONE, 'On time') + tl('LATE', 'amber', c.LATE, 'Late') + tl('MISSED', 'red', c.MISSED, 'Missed') +
+    tl('OVERDUE', 'amber', c.OVERDUE, 'Overdue (still possible)') + tl('OPEN', '', c.OPEN, 'Due now') + tl('FAILED', 'red', fails, 'Failed items') + '</div>'; // v1.3.5.3: open alerts are on the Alerts page only
+  if (S.dashFilter) h += dashFilterList(j);
   // v1.3.5.3: no status key bar; parks that need attention come first
   var info = {};
   j.parks.forEach(function (p) { info[p.id] = p.closed ? { attn: false, html: '' } : parkStatus(p, j.alerts.filter(function (a) { return a.status === 'Open' && a.park === p.id; }).length); });
@@ -1523,6 +1562,27 @@ function drawDash() {
   }).join('') + '</div>';
   $('mgrBody').innerHTML = h;
 }
+var DASH_FILTER_NAMES = { DONE: 'On time', LATE: 'Late', MISSED: 'Missed', OVERDUE: 'Overdue (still possible)', OPEN: 'Due now', FAILED: 'With failed items' };
+function dashFilter(k) { S.dashFilter = S.dashFilter === k ? null : k; drawDash(); }
+function dashFilterList(j) {
+  var k = S.dashFilter, rows = [];
+  j.parks.forEach(function (p) {
+    if (p.closed) return;
+    p.items.forEach(function (it) {
+      var hit = k === 'FAILED' ? it.fails > 0 : (!it.period && it.status === k);
+      if (hit) rows.push({ p: p, it: it });
+    });
+  });
+  var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">' + esc(DASH_FILTER_NAMES[k]) + ' (' + rows.length + ')</h2>' +
+    '<button class="link" onclick="dashFilter(\'' + k + '\')">Close</button></div>';
+  if (!rows.length) return h + '<p class="muted" style="margin-top:8px">None.</p></div>';
+  return h + '<div style="margin-top:8px">' + rows.map(function (r) {
+    var it = r.it;
+    var info = it.by ? esc(it.by) + ' at ' + esc(it.at) : (it.period ? 'Due ' + esc(it.window) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo));
+    return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="pdot" style="background:' + parkColor(r.p.id) + '"></span><div class="t"><b>' + esc(r.p.id) + ' . ' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
+      '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(chipText(it)) + '</span></div>';
+  }).join('') + '</div></div>';
+}
 function alertHtml(a) {
   var typeName = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' }[a.type] || a.type;
   return '<div class="al ' + esc(a.type) + '"><b>' + esc(typeName) + '</b> <span class="muted">' + esc(a.park) + ', ' + esc(a.time) + '</span><div style="margin-top:4px;font-size:14px">' + esc(a.detail) + '</div>' +
@@ -1537,7 +1597,7 @@ async function closeAlert(id) {
   if (!j.ok) { alert(j.error); return; }
   $('ac_' + id).innerHTML = '<div class="okmsg">Closed</div>';
   // v1.3.5.2: take the closed alert off the tiles
-  if (S.alertRows && S.mgrTab === 'alerts' && S.alertsShow !== 'Closed') { S.alertRows = S.alertRows.filter(function (r) { return r.id !== id; }); drawAlerts(); }
+  if (S.alertRows && (S.mgrTab === 'alerts' || S.mgrTab === 'flags') && S.alertsShow !== 'Closed') { S.alertRows = S.alertRows.filter(function (r) { return r.id !== id; }); drawAlerts(); }
 }
 // v1.3.5.2: alerts as small tiles in priority groups, with park filter and Open / Closed
 var ALERT_GROUPS = [
@@ -1552,11 +1612,12 @@ async function renderAlerts() {
   if (!S.alertF) S.alertF = { period: 'all', from: '', to: '', park: 'ALL', ready: 1 };
   var f = S.alertF;
   if (!f.ready) { drawAlerts(); return; }
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  $('mgrBody').innerHTML = LOADING;
   var closed = S.alertsShow === 'Closed';
-  var j = await api('alerts', { session: S.mgr ? S.mgr.session : '', all: closed, from: f.from, to: f.to, park: f.park });
+  var flagsPage = S.mgrTab === 'flags';
+  var j = await api('alerts', { session: S.mgr ? S.mgr.session : '', all: closed, from: f.from, to: f.to, park: f.park, flags: flagsPage });
   if (!j.ok) { mgrErr(j); return; }
-  if (S.mgrTab !== 'alerts') return;
+  if (S.mgrTab !== (flagsPage ? 'flags' : 'alerts')) return;
   S.alertRows = j.rows.filter(function (a) { return closed ? a.status !== 'Open' : a.status === 'Open'; });
   S.alertLimited = j.limited;
   drawAlerts();
@@ -1569,9 +1630,12 @@ function drawAlerts() {
     '<span class="muted" style="margin-left:6px">' + esc(periodText(f)) + '</span></div></div>';
   if (!f.ready) { $('mgrBody').innerHTML = h; return; }
   if (S.alertLimited) h += '<p class="muted">Showing the latest 500. Choose a shorter period or one park to see the rest.</p>';
-  var groups = ALERT_GROUPS.map(function (g) { return { g: g, list: shown.filter(function (a) { return alertGroup(a) === g; }) }; }).filter(function (x) { return x.list.length || x.g[0] !== 'review' || roleRank(S.mgr.role) >= 3; });
+  // v1.8.6: the Alerts page holds action alerts only; flags for review are on their own page
+  var flagsPage = S.mgrTab === 'flags';
+  var groups = ALERT_GROUPS.map(function (g) { return { g: g, list: shown.filter(function (a) { return alertGroup(a) === g; }) }; }).filter(function (x) { return flagsPage ? x.g[0] === 'review' : x.g[0] !== 'review'; });
+  if (flagsPage) h = h.replace('<div class="card">', '<div class="card"><p class="muted" style="margin:0 0 10px">Checks flagged as too fast, back to back, outside the park or without location. Review them here; they are kept apart from the alerts that need action.</p>');
   h += '<div class="tiles">' + groups.map(function (x) { return '<div class="tile" style="border-top:4px solid ' + x.g[2] + '"><b>' + x.list.length + '</b><small>' + x.g[1] + '</small></div>'; }).join('') + '</div>';
-  if (!shown.length) h += '<div class="card muted">' + (closed ? 'No closed alerts.' : 'No open alerts.') + '</div>';
+  if (!shown.length) h += '<div class="card muted">' + (flagsPage ? (closed ? 'No closed flags.' : 'No open flags.') : (closed ? 'No closed alerts.' : 'No open alerts.')) + '</div>';
   groups.forEach(function (x) {
     if (!x.list.length) return;
     h += '<div class="sech"><span class="n" style="background:' + x.g[2] + '">' + x.list.length + '</span>' + x.g[1] + ' <small>' + x.g[4] + '</small></div><div class="agrid">' +
@@ -1624,7 +1688,7 @@ async function renderLog() {
   var top = '<div class="card">' + filterBar(f, 'logF', LOG_PERIODS, 'renderLog') + '</div>';
   if (!f.ready) { $('mgrBody').innerHTML = top; return; }
   if (!from || !to || from > to) { $('mgrBody').innerHTML = top + '<div class="card err">Choose a From date on or before the To date.</div>'; return; }
-  $('mgrBody').innerHTML = top + '<div class="muted">Loading</div>';
+  $('mgrBody').innerHTML = top + LOADING;
   var j = await api('log', { session: S.mgr ? S.mgr.session : '', from: from, to: to, park: f.park });
   if (S.mgrTab !== 'log') return;
   if (!j.ok) { $('mgrBody').innerHTML = top + '<div class="card err">' + esc(j.error) + '</div>'; return; }
@@ -1648,7 +1712,7 @@ function fmtDayShort(d) {
 }
 function fmtDur(s) { s = parseInt(s, 10); if (isNaN(s)) return ''; if (s < 60) return s + ' s'; return Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; }
 async function showSub(id) {
-  $('infoBody').innerHTML = '<p class="muted">Loading</p>';
+  $('infoBody').innerHTML = '<p class="loading" style="padding:8px 0"><span class="spin"></span>Loading</p>';
   show('infoModal');
   var j = await api('subDetail', { session: S.mgr.session, subId: id });
   if (!j.ok) { $('infoBody').innerHTML = '<div class="err">' + esc(j.error) + '</div>'; return; }
@@ -1686,7 +1750,7 @@ async function viewImg(subId, item, btn) {
 // ---------------------------------------------------------------- staff
 var ROLE_NAMES = { JUNIOR: 'Junior (checks only)', MANAGER: 'Park manager', HSE: 'Office staff (HSE)', ACCOUNTS: 'Office staff (Accounts)', CCTV: 'CCTV monitor (all parks)', OPSHOD: 'Ops HOD', CLEVEL: 'C-level' };
 async function renderStaff() {
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  $('mgrBody').innerHTML = LOADING;
   var j = await api('staffList', { session: S.mgr ? S.mgr.session : '' });
   if (!j.ok) { mgrErr(j); return; }
   S.staffData = j;
@@ -1727,7 +1791,7 @@ async function saveStaff() {
 var CP_TYPES = { AREA: 'Area checklist', AC: 'AC controller', ZONE: 'Hall zone temperature', FRIDGE: 'Fridge', FREEZER: 'Freezer', EXIT: 'Closing exit check' };
 // v1.8.1: Check points as park tiles. Pick a park to see its check points; the add form opens only when needed.
 async function renderCps() {
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  $('mgrBody').innerHTML = LOADING;
   var j = await api('cpList', { session: S.mgr ? S.mgr.session : '' });
   if (!j.ok) { mgrErr(j); return; }
   S.cpData = j;
@@ -1836,7 +1900,7 @@ function printCodes(parkId, cpId) {
 // ---------------------------------------------------------------- settings
 async function renderSettings(mode, parkId) {
   mode = mode || 'rules';
-  $('mgrBody').innerHTML = '<div class="muted">Loading</div>';
+  $('mgrBody').innerHTML = LOADING;
   var j = await api('settingsGet', { session: S.mgr ? S.mgr.session : '' });
   if (!j.ok) { mgrErr(j); return; }
   S.setData = j;
@@ -1915,7 +1979,7 @@ function ccVal(park, item) { return (CC.data.data[park] || {})[item] || {}; }
 
 async function renderCctv() {
   if (!CC.date) CC.date = todayDubai();
-  $('mgrBody').innerHTML = '<div class="card"><p class="muted">Loading CCTV rounds</p></div>';
+  $('mgrBody').innerHTML = '<div class="card loading"><span class="spin"></span>Loading CCTV rounds</div>';
   var j = await api('cctvDay', { session: S.mgr.session, date: CC.date });
   if (!j.ok) { mgrErr(j); return; }
   CC.data = j;
@@ -2001,7 +2065,7 @@ function confirmBox(t) { try { return window.confirm(t); } catch (e) { return tr
 
 // ---------------------------------------------------------------- observations
 async function renderObs() {
-  $('mgrBody').innerHTML = '<div class="card"><p class="muted">Loading observations</p></div>';
+  $('mgrBody').innerHTML = '<div class="card loading"><span class="spin"></span>Loading observations</div>';
   var j = await api('cctvObsList', { session: S.mgr.session, status: CC.obsFilter, park: CC.obsPark });
   if (!j.ok) { mgrErr(j); return; }
   CC.obsData = j;
@@ -2094,7 +2158,7 @@ function obErr(t) { $('obErr').textContent = t; show('obErr'); }
 
 // ---------------------------------------------------------------- CCTV summary
 async function renderCsum() {
-  $('mgrBody').innerHTML = '<div class="card"><p class="muted">Loading summary</p></div>';
+  $('mgrBody').innerHTML = '<div class="card loading"><span class="spin"></span>Loading summary</div>';
   var j = await api('cctvSummary', { session: S.mgr.session });
   if (!j.ok) { mgrErr(j); return; }
   var t = j.totals;
