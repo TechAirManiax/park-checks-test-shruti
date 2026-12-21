@@ -291,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 <div style="background:#C0392B;color:#fff;text-align:center;font:bold 14px Arial;padding:8px">TEST COPY (Shruti) . Training only . Nothing here reaches the live parks</div>
 <header><div class="row">
   <div class="brand"><small>AIR MANIAX . STREET MANIAX</small><b>Maniax <span>Park Checks</span></b></div>
-  <div><button class="hbtn hide" id="hdrHome" onclick="goHome()">Home</button> <button class="hbtn" id="hdrMgr" onclick="openManager()">Login</button></div>
+  <div><button class="hbtn hide" id="hdrHome" onclick="homeBtn()">Home</button> <button class="hbtn" id="hdrMgr" onclick="openManager()">Login</button></div>
 </div></header>
 
 <main>
@@ -392,7 +392,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.7.4 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.7.5 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -445,7 +445,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.7.4-TEST';
+var VERSION = '1.8.7.5-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -646,6 +646,8 @@ async function checkReminder(q, tag) {
 function closeReminder() { if (S.remKey) lsSet(S.remKey, '1'); hide('remModal'); }
 function saveLocal() { lsSet('mxpc_park', $('selPark').value); lsSet('mxpc_staff', $('selStaff').value); }
 function staffName(id) { var s = (S.boot.staff || []).filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
+// v1.8.7.5: the Home button at the top opens the dashboard when a manager is logged in, otherwise the first page
+function homeBtn() { if (S.mgr && S.mgr.session) { stopScan(); stopGps(); S.scan = null; S.mgrTab = 'dash'; renderMgr(); } else goHome(); }
 function goHome() { stopScan(); stopGps(); S.scan = null; view('vHome'); loadDue(); }
 
 // ---------------------------------------------------------------- location
@@ -1644,7 +1646,8 @@ function parkProgress(p) {
   return '<div class="pbox"><div class="ptop"><span class="pct" style="white-space:nowrap;color:' + col + '">' + (pct === null ? '--' : pct + '%') + (pct === null ? '' : '<small style="font-size:12px;font-weight:600"> done</small>') + '</span>' +
     '<span class="muted">' + (pct === null ? 'Nothing due yet' : done + ' done of ' + due + ' past their time') + '</span></div>' +
     '<div class="pbar"><span style="width:' + (pct === null ? 0 : pct) + '%;background:' + parkColor(p.id) + '"></span></div>' +
-    '<div class="muted">' + c.DONE + ' on time . ' + c.LATE + ' late . ' + missed + ' missed . ' + c.OVERDUE + ' overdue . ' + c.OPEN + ' due now . ' + c.UPCOMING + ' to come</div>' +
+    // v1.8.7.5: only the problems here; the labels at the top of the card show due now and to come
+    '<div class="muted">' + (missed || c.OVERDUE ? [[missed, 'missed', 'var(--red)'], [c.OVERDUE, 'overdue', 'var(--amber)']].filter(function (x) { return x[0]; }).map(function (x) { return '<b style="color:' + x[2] + '">' + x[0] + ' ' + x[1] + '</b>'; }).join(' . ') : 'Nothing missed or overdue') + '</div>' +
     (per ? '<div class="muted">Weekly and monthly: ' + [[pc.DONE + pc.LATE, 'done'], [pc.OPEN + pc.UPCOMING, 'open'], [pc.MISSED + pc.OVERDUE, 'missed']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' . ') + '</div>' : '') + '</div>';
 }
 function drawDash() {
