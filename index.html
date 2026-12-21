@@ -75,6 +75,9 @@ textarea{min-height:70px}
 .sheet{background:#fff;border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:460px;max-height:92vh;overflow:auto}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:20px}}
 .dots{display:flex;justify-content:center;gap:12px;margin:14px 0}
+/* v1.8.7.2: PIN typed with the device keyboard (or pasted), shown as dots */
+.pinbox{font:700 26px Poppins,Arial;letter-spacing:10px;text-align:center;-webkit-text-security:disc;text-security:disc}
+.pinbox::placeholder{font:500 16px Poppins,Arial;letter-spacing:0;color:#9aa5b1}
 .dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--blue)}
 .dots span.f{background:var(--blue)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -132,7 +135,10 @@ textarea{min-height:70px}
 .pbar{height:8px;background:#e9edf1;border-radius:6px;overflow:hidden;margin:6px 0}
 .pbar span{display:block;height:100%;border-radius:6px}
 .ptoggle{margin-top:6px}
-#mgrBody .parks{align-items:start;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+#mgrBody .parks{align-items:stretch;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+/* v1.8.7.2: all park cards the same size; the checks open in a window */
+.parks .pcard{display:flex;flex-direction:column;margin:0}.parks .pcard .pbd{flex:1;display:flex;flex-direction:column}.parks .pcard .ptoggle{margin-top:auto;padding-top:10px;align-self:flex-start}
+.modal.mid{align-items:center;padding:12px}.modal.mid .sheet{border-radius:20px;max-width:760px;max-height:88vh}
 /* v1.3.1: compact park cards; an opened card takes two columns so its list stays readable */
 .parks .card{padding:12px;margin-bottom:0}
 .parks .pcard{padding:0;overflow:hidden}.pcard .pbd{padding:4px 12px 12px}
@@ -159,11 +165,13 @@ textarea{min-height:70px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid #c5ccd3;border-top-color:var(--navy);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading{display:flex;align-items:center;gap:4px;padding:18px;color:var(--muted)}
-#pinModal.busy .pad,#pinModal.busy #pinWho{opacity:.4;pointer-events:none}
+#pinModal.busy #pinInput,#pinModal.busy #pinWho{opacity:.4;pointer-events:none}
 .frow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef1f4}.frow .yn{margin:0;flex:0 0 auto}.frow .yn button{padding:8px 14px}
 .tplrow{border:1px solid #e3e8ee;border-radius:10px;padding:10px;margin-top:8px}.tplrow .grid3{display:grid;grid-template-columns:1fr 2fr 210px;gap:8px}.tplrow .acts{display:flex;gap:10px;margin-top:6px}
 @media(max-width:600px){.tplrow .grid3{grid-template-columns:1fr}}
 .fu{background:#fff7e6;border-left:4px solid #f28c00;padding:6px 8px;border-radius:6px;margin-top:6px;font-size:13px}
+button.busy{opacity:.6;pointer-events:none;cursor:progress}
+button.busy::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
 button.tile{border:0;font-family:inherit;text-align:left;cursor:pointer;width:100%}button.tile.on{outline:3px solid var(--navy)}
 .tile small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .tile.red b{color:var(--red)}.tile.amber b{color:#b88600}.tile.green b{color:var(--ok)}
@@ -367,7 +375,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.7 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.7.2 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -377,9 +385,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
       <label for="pinStaff">Name</label>
       <select id="pinStaff"></select>
     </div>
-    <div class="dots" id="pinDots"></div>
+    <label for="pinInput">PIN</label>
+    <input id="pinInput" class="pinbox" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" placeholder="4-digit PIN" oninput="pinTyped()" onkeydown="if(event.key==='Enter'){event.preventDefault();pinDone();}">
     <div id="pinErr" class="err hide"></div>
-    <div class="pad" id="pinPad"></div>
+    <button class="btn b-orange" id="pinGo" onclick="pinDone()">Login</button>
     <button class="btn b-light" onclick="closePin()">Cancel</button>
   </div>
 </div>
@@ -403,6 +412,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   </div>
 </div>
 
+<div id="parkModal" class="modal mid hide" onclick="if(event.target===this)closeParkChecks()">
+  <div class="sheet">
+    <div id="parkBody"></div>
+    <button class="btn b-light" onclick="closeParkChecks()">Close</button>
+  </div>
+</div>
+
 <div id="infoModal" class="modal hide">
   <div class="sheet">
     <div id="infoBody"></div>
@@ -412,7 +428,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.7-TEST';
+var VERSION = '1.8.7.2-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -435,9 +451,15 @@ function F(k) { return !!(S.boot && S.boot.features && S.boot.features[k]); }
 async function refreshBoot() { var b = await apiCall('bootstrap'); if (b && b.ok) { S.boot = b; lsSet('mxpc_boot', JSON.stringify(b)); } return b; }
 // v1.8.6: a manager page that was left while it loaded does not draw over the new page
 var LOADING = '<div class="card loading"><span class="spin"></span>Loading</div>';
+// v1.8.7.2: the button that started a call is greyed out with a spinner until the answer comes back
+document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('button') : null; if (b) S.lastBtn = { el: b, at: Date.now() }; }, true);
 async function api(action, payload) {
   var seq = S.mgrSeq;
-  var j = await apiCall(action, payload);
+  var b = S.lastBtn && Date.now() - S.lastBtn.at < 1500 ? S.lastBtn.el : null;
+  if (b) { b._busy = (b._busy || 0) + 1; b.classList.add('busy'); b.setAttribute('aria-busy', 'true'); }
+  var j;
+  try { j = await apiCall(action, payload); }
+  finally { if (b) { b._busy--; if (!b._busy) { b.classList.remove('busy'); b.removeAttribute('aria-busy'); } } }
   if (payload && payload.session && action !== 'logout' && seq !== S.mgrSeq) return new Promise(function () {});
   return j;
 }
@@ -938,16 +960,10 @@ function energyMissing() {
   return '';
 }
 
-// ---------------------------------------------------------------- PIN pad
-function buildPad() {
-  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK'];
-  $('pinPad').innerHTML = keys.map(function (k) { return '<button onclick="padKey(\'' + k + '\')">' + k + '</button>'; }).join('');
-}
-function drawDots() {
-  var h = '';
-  for (var i = 0; i < 6; i++) h += '<span class="' + (i < S.pin.length ? 'f' : '') + '"></span>';
-  $('pinDots').innerHTML = h;
-}
+// ---------------------------------------------------------------- PIN (v1.8.7.2: typed or pasted, then the button)
+// New PINs have 4 digits. PINs issued before v1.8.7.2 have 6 digits and keep working until they are reset.
+function pinTyped() { var el = $('pinInput'); var v = el.value.replace(/\D/g, '').substring(0, 6); if (v !== el.value) el.value = v; S.pin = v; hide('pinErr'); }
+function clearPin() { S.pin = ''; if ($('pinInput')) $('pinInput').value = ''; }
 function askPin(mode) {
   if (mode === 'checklist') {
     var p = formProblems();
@@ -958,11 +974,11 @@ function askPin(mode) {
     var m = energyMissing();
     if (m) { alert(m); return; }
   }
-  S.pinMode = mode; S.pin = '';
+  S.pinMode = mode; clearPin();
   hide('pinErr');
   if (mode === 'login') {
     $('pinTitle').textContent = 'Manager login';
-    $('pinSub').textContent = 'Choose your name and enter your PIN.';
+    $('pinSub').textContent = 'Choose your name, type your PIN and press Login.';
     $('pinStaff').innerHTML = '<option value="">Choose your name</option>' + S.boot.staff.filter(function (s) { return s.mgr; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
     var ls = lsGet('mxpc_mgr'); if (ls) $('pinStaff').value = ls;
     show('pinWho');
@@ -971,36 +987,33 @@ function askPin(mode) {
     $('pinSub').textContent = mode === 'logbook' ? 'Your PIN signs this note as yours.' : (mode === 'logread' ? 'Your PIN opens the logbook for this park.' : 'Your PIN signs this check as yours.');
     hide('pinWho');
   }
-  drawDots();
+  $('pinGo').textContent = mode === 'login' ? 'Login' : (mode === 'logbook' ? 'Save note' : (mode === 'logread' ? 'Open logbook' : 'Submit'));
   show('pinModal');
+  setTimeout(function () { if (mode !== 'login' || $('pinStaff').value) $('pinInput').focus(); }, 50);
 }
-function closePin() { hide('pinModal'); S.pin = ''; }
-function padKey(k) {
-  if (S.busy) return;
-  if (k === 'C') { S.pin = ''; drawDots(); return; }
-  if (k === 'OK') { pinDone(); return; }
-  if (S.pin.length < 6) { S.pin += k; drawDots(); }
-  if (S.pin.length === 6) pinDone();
-}
+function closePin() { hide('pinModal'); clearPin(); }
 async function pinDone() {
-  if (S.pin.length !== 6) return;
+  if (S.busy) return;
+  pinTyped();
+  if (S.pin.length < 4) { $('pinErr').textContent = 'Type your 4-digit PIN.'; show('pinErr'); $('pinInput').focus(); return; }
   S.busy = true;
   $('pinModal').classList.add('busy');
+  $('pinGo').classList.add('busy');
   var err = null;
   try {
     if (S.pinMode === 'login') err = await doLogin();
     else if (S.pinMode === 'logbook') err = await doLogNote();
     else if (S.pinMode === 'logread') err = await doLogRead();
     else err = await doSubmit();
-  } finally { S.busy = false; $('pinModal').classList.remove('busy'); }
-  if (err) { $('pinErr').textContent = err; show('pinErr'); S.pin = ''; drawDots(); }
+  } finally { S.busy = false; $('pinModal').classList.remove('busy'); $('pinGo').classList.remove('busy'); }
+  if (err) { $('pinErr').textContent = err; show('pinErr'); clearPin(); $('pinInput').focus(); }
 }
 async function doLogin() {
   var sid = $('pinStaff').value;
   if (!sid) return 'Choose your name.';
   $('pinSub').innerHTML = '<span class="spin"></span>Checking your PIN, please wait';
   var j = await api('login', { staffId: sid, pin: S.pin });
-  $('pinSub').textContent = 'Choose your name and enter your PIN.';
+  $('pinSub').textContent = 'Choose your name, type your PIN and press Login.';
   if (!j.ok) return j.error;
   lsSet('mxpc_mgr', sid);
   S.mgr = { session: j.session, name: j.name, role: j.role, park: j.park };
@@ -1075,7 +1088,7 @@ function drawNav() {
     return;
   }
   var groups = [
-    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts']].concat(rk >= 3 ? [['flags', 'Flags for review']] : []).concat([['log', 'Log']]).concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : []).concat(F('LOGBOOK') ? [['logbook', 'Logbook']] : [])],
+    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts']].concat(rk >= 3 || r === 'MANAGER' ? [['flags', 'Flags for review']] : []).concat([['log', 'Log']]).concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : []).concat(F('LOGBOOK') ? [['logbook', 'Logbook']] : [])],
     ['Health and safety', (r === 'HSE' || rk >= 3) ? [['health', 'Health and safety']] : []],
     ['CCTV', cctvItems],
     ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']].concat(F('CHECKLIST_EDIT') ? [['tpl', 'Checklists']] : []) : []).concat((r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
@@ -1366,9 +1379,9 @@ async function repExcel() {
     ['4b Problems and actions', [['When', 'Park', 'Problem', 'Detail', 'What was done', 'Closed by', 'Closed at', 'Status']].concat((j.actions || []).map(function (a) { return [a.when, a.park, ALERT_NAMES[a.type] || a.type, a.detail, a.note, a.closedBy, a.closedAt, a.status]; }))],
     ['5 Staff', [['Staff', 'Park', 'Checks done', 'Late', 'Late %'].concat(j.scores ? ['Points'] : [])].concat(j.staff.map(function (x) { return [x.name, x.park, x.total, x.late, pc(x.latePct)].concat(j.scores ? [x.points] : []); }))],
     ['6 Weekly and monthly', [['Park', 'Checklist', 'Period', 'Status', 'Done by', 'Done at']].concat(j.periods.map(function (x) { return [x.park, x.name, x.window, x.status === 'DONE' ? 'Done' : (x.status === 'MISSED' ? 'Missed' : 'Open'), x.by || '', x.at || '']; }))],
+    ['7 Monthly history', [['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed']].concat((j.history || []).map(function (x) { return [x.month, x.park, pc(x.pct), x.done, x.late, x.missed, x.pDone, x.pMissed]; }))],
     ['8 Scores', [['Park', 'Checklists', 'Average score %']].concat((j.scores || []).map(function (x) { return [x.park, x.checks, pc(x.avg)]; }))],
-    ['9 Flags', [['Month', 'Park', 'Flagged checks', 'Too fast', 'Back to back', 'No location', 'Outside park', 'Other']].concat(((j.flagsReport || {}).months || []).map(function (x) { return [x.month, x.park, x.checks, x.tooFast, x.backToBack, x.noLocation, x.outside, x.other]; }))],
-    ['7 Monthly history', [['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed']].concat((j.history || []).map(function (x) { return [x.month, x.park, pc(x.pct), x.done, x.late, x.missed, x.pDone, x.pMissed]; }))]
+    ['9 Flags', [['Month', 'Park', 'Flagged checks', 'Too fast', 'Back to back', 'No location', 'Outside park', 'Other']].concat(((j.flagsReport || {}).months || []).map(function (x) { return [x.month, x.park, x.checks, x.tooFast, x.backToBack, x.noLocation, x.outside, x.other]; }))]
   ];
   var wb = XLSX.utils.book_new();
   sheets = sheets.filter(function (s) { return !(s[0] === '8 Scores' && !j.scores) && !(s[0] === '9 Flags' && !j.flagsReport); });
@@ -1446,7 +1459,18 @@ async function runHealth() {
   h += '<div class="card"><h2>Missed safety checks (' + j.missed.length + ')</h2>' + tbl(['When', 'Park', 'Check'], j.missed.map(function (x) {
     return '<tr><td>' + esc(x.when) + '</td><td>' + esc(x.park) + '</td><td>' + esc(x.check) + '</td></tr>';
   })) + '</div>';
-  $('hsOut').innerHTML = h;
+  // v1.8.7.2: the same report as a PDF (Print, then Save as PDF)
+  S.hsPrint = { html: h.replace(/<button class="link"[^>]*>Open<\/button>/g, ''), from: r[0], to: r[1], park: S.hs.park };
+  $('hsOut').innerHTML = '<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn b-light" style="width:auto;margin:0;padding:10px 16px" onclick="hsPdf()">Download PDF</button></div>' + h;
+}
+function hsPdf() {
+  if (!S.hsPrint) return;
+  var x = S.hsPrint, pk = x.park === 'ALL' ? 'All my parks' : (((S.boot && S.boot.parks) || []).filter(function (p) { return p.id === x.park; })[0] || { name: x.park }).name;
+  var pa = $('printArea'); pa.className = 'rep';
+  pa.innerHTML = '<h1>Health and safety report</h1><p style="margin:0 0 4px">' + esc(pk) + ', ' + esc(fmtDayShort(x.from)) + ' to ' + esc(fmtDayShort(x.to)) + '</p>' +
+    '<p style="font-size:11px;margin:0 0 12px">Printed ' + esc(new Date().toLocaleString('en-GB')) + ' by ' + esc(S.mgr.name) + '. First Aid Forms themselves stay in their private folder.</p>' + x.html;
+  window.onafterprint = function () { pa.className = ''; pa.innerHTML = ''; };
+  setTimeout(function () { window.print(); }, 200);
 }
 
 // v1.3.2: Office checks (CCTV, Admin, Accounts). Placeholder only, on hold until Martin decides what goes in.
@@ -1630,7 +1654,7 @@ function drawDash() {
   h += '<div class="parks">' + order.map(function (p) {
     if (p.closed) return '<div class="card pcard">' + parkHead(p, 'Closed on this day') + '</div>';
     var items = p.items;
-    var open = !!S.dashOpen[p.id];
+    var open = false; // v1.8.7.2: checks open in a window, so cards keep their size
     var list = items.length ? groupedChecks(p.id, items, function (it) {
         var info = it.by ? esc(it.by) + (it.period ? ' on ' : ' at ') + esc(it.at) : (it.period ? 'Due ' + esc(it.window) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo));
         return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="dot d-' + esc(it.status) + '"></span><div class="t"><b>' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
@@ -1638,10 +1662,23 @@ function drawDash() {
       }) : '<p class="muted" style="margin-top:10px">' + (p.items.length ? 'No problems.' : 'No checks set up for this park yet.') + '</p>';
     return '<div class="card pcard' + (open ? ' wide' : '') + (info[p.id].attn ? ' attn' : '') + '">' + parkHead(p, 'Open ' + esc(p.open) + ' to ' + esc(p.close), info[p.id].attn, info[p.id].html) + '<div class="pbd">' +
       parkProgress(p) +
-      '<button class="link ptoggle" onclick="toggleParkChecks(\'' + esc(p.id) + '\')">' + (open ? '&#9662; Hide checks' : '&#9656; Show checks') + ' (' + items.length + ')</button>' +
-      (open ? '<div style="margin-top:8px">' + list + '</div>' : '') + '</div></div>';
+      '<button class="link ptoggle" onclick="openParkChecks(\'' + esc(p.id) + '\')">&#9656; Show checks (' + items.length + ')</button>' + '</div></div>';
   }).join('') + '</div>';
   $('mgrBody').innerHTML = h;
+  if (S.parkWin && !$('parkModal').classList.contains('hide')) drawParkChecks(); // keeps the open window live
+}
+// v1.8.7.2: a park's checks in a window in the middle of the screen
+function openParkChecks(id) { S.parkWin = id; drawParkChecks(); show('parkModal'); $('parkBody').scrollTop = 0; }
+function closeParkChecks() { hide('parkModal'); S.parkWin = null; }
+function drawParkChecks() {
+  var p = ((S.dashData && S.dashData.parks) || []).filter(function (x) { return x.id === S.parkWin; })[0];
+  if (!p) { closeParkChecks(); return; }
+  var list = p.items.length ? groupedChecks(p.id, p.items, function (it) {
+    var info = it.by ? esc(it.by) + (it.period ? ' on ' : ' at ') + esc(it.at) : (it.period ? 'Due ' + esc(it.window) : 'On time ' + esc(it.window) + ', late until ' + esc(it.lateTo));
+    return '<div class="prow ' + esc(it.status) + '"' + (it.subId ? ' onclick="showSub(\'' + esc(it.subId) + '\')" style="cursor:pointer"' : '') + '><span class="dot d-' + esc(it.status) + '"></span><div class="t"><b>' + esc(it.slot) + ': ' + esc(it.name) + '</b>' +
+      '<span class="muted">' + info + '</span>' + (it.fails ? ' <span class="flag">' + it.fails + ' failed</span>' : '') + (it.flags ? ' <span class="flag">Flagged</span>' : '') + '</div><span class="chip s-' + esc(it.status) + '">' + esc(chipText(it)) + '</span></div>';
+  }) : '<p class="muted">No checks set up for this park yet.</p>';
+  $('parkBody').innerHTML = '<h2 style="margin:0 0 2px">' + esc(p.name) + '</h2><p class="muted" style="margin:0 0 10px">' + esc(fmtDayShort(S.dashData.date)) + (p.closed ? ', closed' : ', open ' + esc(p.open) + ' to ' + esc(p.close)) + '. Tap a done check to open it.</p>' + list;
 }
 var DASH_FILTER_NAMES = { DONE: 'On time', LATE: 'Late', MISSED: 'Missed', OVERDUE: 'Overdue (still possible)', OPEN: 'Due now', FAILED: 'With failed items' };
 function dashFilter(k) { S.dashFilter = S.dashFilter === k ? null : k; drawDash(); }
@@ -2508,7 +2545,7 @@ function crFallback(t) {
   document.body.removeChild(ta);
 }
 
-buildPad();
+
 boot();
 </script>
 </body>
