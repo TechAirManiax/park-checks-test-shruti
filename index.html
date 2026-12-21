@@ -160,6 +160,10 @@ textarea{min-height:70px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading{display:flex;align-items:center;gap:4px;padding:18px;color:var(--muted)}
 #pinModal.busy .pad,#pinModal.busy #pinWho{opacity:.4;pointer-events:none}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef1f4}.frow .yn{margin:0;flex:0 0 auto}.frow .yn button{padding:8px 14px}
+.tplrow{border:1px solid #e3e8ee;border-radius:10px;padding:10px;margin-top:8px}.tplrow .grid3{display:grid;grid-template-columns:1fr 2fr 210px;gap:8px}.tplrow .acts{display:flex;gap:10px;margin-top:6px}
+@media(max-width:600px){.tplrow .grid3{grid-template-columns:1fr}}
+.fu{background:#fff7e6;border-left:4px solid #f28c00;padding:6px 8px;border-radius:6px;margin-top:6px;font-size:13px}
 button.tile{border:0;font-family:inherit;text-align:left;cursor:pointer;width:100%}button.tile.on{outline:3px solid var(--navy)}
 .tile small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .tile.red b{color:var(--red)}.tile.amber b{color:#b88600}.tile.green b{color:var(--ok)}
@@ -281,6 +285,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
       <p class="muted" style="margin-top:12px">Scan the code at the check point with this screen, not with your phone camera app. Your location and the time are recorded with every check.</p>
     </div>
     <div id="dueBox" class="card hide"></div>
+    <div id="logBox" class="card hide"></div>
   </section>
 
   <!-- SCAN -->
@@ -362,7 +367,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.6 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.7 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -407,7 +412,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.6-TEST';
+var VERSION = '1.8.7-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -425,6 +430,9 @@ function todayDubai() {
   return d.toISOString().substring(0, 10);
 }
 
+// v1.8.7: extra features, each switched on in Rules (off until approved)
+function F(k) { return !!(S.boot && S.boot.features && S.boot.features[k]); }
+async function refreshBoot() { var b = await apiCall('bootstrap'); if (b && b.ok) { S.boot = b; lsSet('mxpc_boot', JSON.stringify(b)); } return b; }
 // v1.8.6: a manager page that was left while it loaded does not draw over the new page
 var LOADING = '<div class="card loading"><span class="spin"></span>Loading</div>';
 async function api(action, payload) {
@@ -484,7 +492,7 @@ async function boot() {
   var txt = JSON.stringify(j);
   lsSet('mxpc_boot', txt);
   if (!shown) { applyBoot(j, true); view('vHome'); }
-  else if (txt !== saved) applyBoot(j, false);
+  else if (txt !== saved) { applyBoot(j, false); loadLogHome(); }
 }
 function onPark() {
   var park = $('selPark').value;
@@ -499,6 +507,49 @@ function onPark() {
   saveLocal();
   checkReminder({ park: park }, 'park_' + park);
   loadDue();
+  loadLogHome();
+}
+// v1.8.7: logbook on the home screen. Reading and adding notes both need the staff member's PIN.
+function loadLogHome() {
+  var park = $('selPark').value, box = $('logBox');
+  if (!park || !F('LOGBOOK')) { box.classList.add('hide'); return; }
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Logbook</h2><span><button class="link" style="margin:0 14px 0 0" onclick="openLogRead()">Read notes</button><button class="link" style="margin:0" onclick="openLogNote()">+ Add a note</button></span></div>' +
+    '<p class="muted" style="margin:6px 0 0">Shift handover notes for this park. Choose your name; your PIN is needed to read or add notes.</p>';
+  box.classList.remove('hide');
+}
+function openLogRead() {
+  if (!$('selStaff').value) { alert('Choose your name first.'); return; }
+  askPin('logread');
+}
+async function doLogRead() {
+  $('pinSub').innerHTML = '<span class="spin"></span>Opening the logbook, please wait';
+  var r = await api('logbookHome', { park: $('selPark').value, staffId: $('selStaff').value, pin: S.pin });
+  if (!r.ok) { $('pinSub').textContent = 'Your PIN opens the logbook for this park.'; return r.error; }
+  closePin();
+  $('infoBody').innerHTML = '<h2>Logbook, last 24 hours</h2><p class="muted">' + esc($('selPark').selectedOptions[0].textContent) + '</p>' +
+    (r.notes.length ? r.notes.map(function (n) { return '<div class="prow"><div><b>' + esc(n.name) + '</b> <span class="muted">' + esc(n.time) + '</span><div style="white-space:pre-wrap">' + esc(n.note) + '</div></div></div>'; }).join('') :
+      '<p class="muted">No notes in the last 24 hours.</p>') + '<button class="btn b-orange" onclick="hide(\'infoModal\');openLogNote()">+ Add a note</button>';
+  show('infoModal');
+  return null;
+}
+function openLogNote() {
+  if (!$('selStaff').value) { alert('Choose your name first.'); return; }
+  $('infoBody').innerHTML = '<h2>Logbook note</h2><p class="muted">For the next shift at ' + esc($('selPark').selectedOptions[0].textContent) + '. Signed with your PIN.</p>' +
+    '<textarea id="logNoteTxt" maxlength="1000" placeholder="What the next shift needs to know"></textarea><button class="btn b-orange" onclick="logNoteNext()">Sign with PIN</button>';
+  show('infoModal');
+}
+function logNoteNext() {
+  var t = $('logNoteTxt').value.trim();
+  if (!t) { alert('Write the note first.'); return; }
+  S.logNote = t; hide('infoModal'); askPin('logbook');
+}
+async function doLogNote() {
+  $('pinSub').innerHTML = '<span class="spin"></span>Saving your note, please wait';
+  var r = await api('logbookAdd', { park: $('selPark').value, staffId: $('selStaff').value, pin: S.pin, note: S.logNote });
+  if (!r.ok) { $('pinSub').textContent = 'Your PIN signs this note as yours.'; return r.error; }
+  closePin(); S.logNote = '';
+  $('infoBody').innerHTML = '<h2>Note saved</h2><p class="muted">The next shift can read it from the home screen with their PIN.</p>'; show('infoModal');
+  return null;
 }
 // v1.3.1: Monday reminder for monthly checks not done yet this month (once per device per day)
 // v1.3.4: what is due now and overdue at the chosen park, refreshed every 3 minutes while the home screen is open
@@ -917,7 +968,7 @@ function askPin(mode) {
     show('pinWho');
   } else {
     $('pinTitle').textContent = 'PIN for ' + staffName($('selStaff').value);
-    $('pinSub').textContent = 'Your PIN signs this check as yours.';
+    $('pinSub').textContent = mode === 'logbook' ? 'Your PIN signs this note as yours.' : (mode === 'logread' ? 'Your PIN opens the logbook for this park.' : 'Your PIN signs this check as yours.');
     hide('pinWho');
   }
   drawDots();
@@ -938,6 +989,8 @@ async function pinDone() {
   var err = null;
   try {
     if (S.pinMode === 'login') err = await doLogin();
+    else if (S.pinMode === 'logbook') err = await doLogNote();
+    else if (S.pinMode === 'logread') err = await doLogRead();
     else err = await doSubmit();
   } finally { S.busy = false; $('pinModal').classList.remove('busy'); }
   if (err) { $('pinErr').textContent = err; show('pinErr'); S.pin = ''; drawDots(); }
@@ -1001,7 +1054,7 @@ function renderMgr() {
   if (t.indexOf('park:') === 0) return renderSettings('park', t.substring(5));
   if (t === 'rules') return renderSettings('rules');
   if (t === 'newpark') return renderSettings('new');
-  ({ dash: renderDash, alerts: renderAlerts, flags: renderAlerts, log: renderLog, reports: renderReports, health: renderHealth, cctvsum: renderCsum, cctv: renderCctv, obs: renderObs, crep: renderCrep, csum: renderCsum, staff: renderStaff, cps: renderCps, office: renderOffice, settings: function () { renderSettings('rules'); } })[t]();
+  ({ dash: renderDash, alerts: renderAlerts, flags: renderAlerts, logbook: renderLogbook, tpl: renderTpl, log: renderLog, reports: renderReports, health: renderHealth, cctvsum: renderCsum, cctv: renderCctv, obs: renderObs, crep: renderCrep, csum: renderCsum, staff: renderStaff, cps: renderCps, office: renderOffice, settings: function () { renderSettings('rules'); } })[t]();
 }
 function drawNav() {
   // v1.3.5.2: side menu in groups. Park checks, CCTV, Setup, Parks (each park opens its own settings)
@@ -1022,10 +1075,10 @@ function drawNav() {
     return;
   }
   var groups = [
-    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts']].concat(rk >= 3 ? [['flags', 'Flags for review']] : []).concat([['log', 'Log']]).concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : [])],
+    ['Park checks', [['dash', 'Dashboard'], ['alerts', 'Alerts']].concat(rk >= 3 ? [['flags', 'Flags for review']] : []).concat([['log', 'Log']]).concat(r !== 'ACCOUNTS' ? [['reports', 'Reports']] : []).concat(F('LOGBOOK') ? [['logbook', 'Logbook']] : [])],
     ['Health and safety', (r === 'HSE' || rk >= 3) ? [['health', 'Health and safety']] : []],
     ['CCTV', cctvItems],
-    ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']] : []).concat((r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
+    ['Setup', (rk >= 3 ? [['staff', 'Staff'], ['cps', 'Check points']].concat(F('CHECKLIST_EDIT') ? [['tpl', 'Checklists']] : []) : []).concat((r === 'ACCOUNTS' || rk >= 3) ? [['office', 'Office checks']] : []).concat(rk >= 3 ? [['rules', 'Rules']] : [])]
   ];
   var btn = function (t, label, extra) { return '<button class="' + (S.mgrTab === t ? 'on' : '') + '" onclick="mgrTab(\'' + t + '\')">' + (extra || '') + label + '</button>'; };
   if (rk >= 3) {
@@ -1252,6 +1305,9 @@ function internalReport(j) {
   h += archivedNote(j.archivedBefore, 'See Monthly history below.');
   h += '<div class="kp"><div><b style="color:' + col(otp) + '">' + (otp === null ? '-' : otp + '%') + '</b><small>On time</small></div><div><b>' + (tot.done + tot.late) + '</b><small>Checks done</small></div><div><b style="color:#DA291C">' + tot.missed + '</b><small>Missed</small></div><div><b>' + fixed + ' / ' + (fixed + openA) + '</b><small>Problems closed</small></div></div>';
   h += '<h3>1. Park summary</h3>' + tbl(['Park', 'On time %', 'On time', 'Late', 'Missed'], j.parks.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + pctCell(p.pct) + '</td><td>' + p.done + '</td><td>' + p.late + '</td><td>' + p.missed + '</td></tr>'; }));
+  // v1.8.7: park bars (weekly email and graphs switch), best first
+  if (F('WEEKLY_EMAIL') && j.parks.length > 1) h += '<div style="margin:6px 0 4px">' + j.parks.slice().sort(function (a, b) { return (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct); }).map(function (p) {
+    return '<div class="bar"><span>' + esc(p.name) + '</span><div class="t"><div style="width:' + (p.pct || 0) + '%;background:' + col(p.pct) + '"></div></div><span style="width:130px;text-align:right">' + pctCell(p.pct) + '</span></div>'; }).join('') + '</div>';
   h += '<h3>2. Day by day</h3>' + (j.trend.length ? j.trend.map(function (t) {
     var w = t.pct === null ? 0 : t.pct;
     return '<div class="bar"><span>' + esc(t.label) + '</span><div class="t"><div style="width:' + w + '%;background:' + col(t.pct) + '"></div></div><span style="width:130px;text-align:right">' + pctCell(t.pct) + ' <span class="muted">' + t.missed + ' missed</span></span></div>';
@@ -1263,7 +1319,8 @@ function internalReport(j) {
     return '<tr><td style="white-space:nowrap">' + esc(a.when) + '</td><td>' + esc(a.park) + '</td><td><b>' + esc(ALERT_NAMES[a.type] || a.type) + '</b><div class="muted">' + esc(a.detail) + '</div></td><td>' + esc(a.note) + (a.closedBy ? '<div class="muted">' + esc(a.closedBy) + ', ' + esc(a.closedAt) + '</div>' : '') + '</td><td>' +
       (a.status === 'Open' ? '<b style="color:#DA291C">Open</b>' : '<b style="color:#2e9e44">Closed</b>') + '</td></tr>';
   }));
-  h += '<h3>6. Staff summary</h3>' + tbl(['Staff', 'Park', 'Checks done', 'Late', 'Late %'], j.staff.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.park) + '</td><td>' + x.total + '</td><td>' + x.late + '</td><td>' + x.latePct + '%</td></tr>'; }));
+  var sc = !!j.scores; // v1.8.7: points (1 per on-time check) when scoring is on, highest first
+  h += '<h3>6. Staff summary</h3>' + tbl(['Staff', 'Park', 'Checks done', 'Late', 'Late %'].concat(sc ? ['Points'] : []), (sc ? j.staff.slice().sort(function (a, b) { return b.points - a.points; }) : j.staff).map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.park) + '</td><td>' + x.total + '</td><td>' + x.late + '</td><td>' + x.latePct + '%</td>' + (sc ? '<td><b>' + x.points + '</b></td>' : '') + '</tr>'; }));
   h += '<h3>7. Weekly and monthly checks</h3>' + tbl(['Park', 'Checklist', 'Period', 'Status', 'Done by'], j.periods.map(function (x) {
     var st = x.status === 'DONE' ? '<b style="color:#2e9e44">Done</b>' : (x.status === 'MISSED' ? '<b style="color:#DA291C">Missed</b>' : 'Open');
     return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.window) + '</td><td>' + st + '</td><td>' + esc(x.by ? x.by + ', ' + x.at : '') + '</td></tr>';
@@ -1271,6 +1328,14 @@ function internalReport(j) {
   h += '<h3>8. Monthly history</h3>' + tbl(['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed'], (j.history || []).map(function (x) {
     return '<tr><td>' + esc(x.month) + '</td><td>' + esc(x.park) + '</td><td>' + pctCell(x.pct === '' ? null : parseInt(x.pct, 10)) + '</td><td>' + esc(x.done) + '</td><td>' + esc(x.late) + '</td><td>' + esc(x.missed) + '</td><td>' + esc(x.pDone) + '</td><td>' + esc(x.pMissed) + '</td></tr>';
   })).replace('Nothing in this period.', 'No months archived yet.');
+  // v1.8.7: scores and flags report
+  if (j.scores) h += '<h3>Checklist scores</h3><p class="muted" style="margin:0 0 6px">Average score per park: items answered OK out of all items (First Aid Forms not included).</p>' +
+    tbl(['Park', 'Checklists', 'Average score'], j.scores.map(function (x) { return '<tr><td>' + esc(x.park) + '</td><td>' + x.checks + '</td><td>' + pctCell(x.avg) + '</td></tr>'; }));
+  if (j.flagsReport) {
+    h += '<h3>Flags report</h3><p class="muted" style="margin:0 0 6px">Checks flagged for review, per park and month. One check can have more than one flag.</p>' +
+      tbl(['Month', 'Park', 'Flagged checks', 'Too fast', 'Back to back', 'No location', 'Outside park', 'Other'], j.flagsReport.months.map(function (x) { return '<tr><td>' + esc(x.month) + '</td><td>' + esc(x.park) + '</td><td><b>' + x.checks + '</b></td><td>' + x.tooFast + '</td><td>' + x.backToBack + '</td><td>' + x.noLocation + '</td><td>' + x.outside + '</td><td>' + x.other + '</td></tr>'; })) +
+      '<p class="muted" style="margin:10px 0 6px">Checks flagged most</p>' + tbl(['Park', 'Check', 'Times flagged'], j.flagsReport.checks.map(function (x) { return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.check) + '</td><td>' + x.flagged + '</td></tr>'; }));
+  }
   h += '<div class="ft"><span>On time % counts checks done in their on-time window. Weekly and monthly checks are not in the %.</span><span>Internal use only</span></div></div></div>';
   return h;
 }
@@ -1299,11 +1364,14 @@ async function repExcel() {
     ['3 Most missed', [['Park', 'Check', 'Missed', 'Late']].concat(j.missed.map(function (m) { return [m.park, m.check, m.missed, m.late]; }))],
     ['4 Repeat failures', [['Park', 'Checklist or unit', 'Item', 'Days', 'Last']].concat(j.repeats.map(function (x) { return [x.park, x.checklist, x.prompt, x.days, x.last]; }))],
     ['4b Problems and actions', [['When', 'Park', 'Problem', 'Detail', 'What was done', 'Closed by', 'Closed at', 'Status']].concat((j.actions || []).map(function (a) { return [a.when, a.park, ALERT_NAMES[a.type] || a.type, a.detail, a.note, a.closedBy, a.closedAt, a.status]; }))],
-    ['5 Staff', [['Staff', 'Park', 'Checks done', 'Late', 'Late %']].concat(j.staff.map(function (x) { return [x.name, x.park, x.total, x.late, pc(x.latePct)]; }))],
+    ['5 Staff', [['Staff', 'Park', 'Checks done', 'Late', 'Late %'].concat(j.scores ? ['Points'] : [])].concat(j.staff.map(function (x) { return [x.name, x.park, x.total, x.late, pc(x.latePct)].concat(j.scores ? [x.points] : []); }))],
     ['6 Weekly and monthly', [['Park', 'Checklist', 'Period', 'Status', 'Done by', 'Done at']].concat(j.periods.map(function (x) { return [x.park, x.name, x.window, x.status === 'DONE' ? 'Done' : (x.status === 'MISSED' ? 'Missed' : 'Open'), x.by || '', x.at || '']; }))],
+    ['8 Scores', [['Park', 'Checklists', 'Average score %']].concat((j.scores || []).map(function (x) { return [x.park, x.checks, pc(x.avg)]; }))],
+    ['9 Flags', [['Month', 'Park', 'Flagged checks', 'Too fast', 'Back to back', 'No location', 'Outside park', 'Other']].concat(((j.flagsReport || {}).months || []).map(function (x) { return [x.month, x.park, x.checks, x.tooFast, x.backToBack, x.noLocation, x.outside, x.other]; }))],
     ['7 Monthly history', [['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed']].concat((j.history || []).map(function (x) { return [x.month, x.park, pc(x.pct), x.done, x.late, x.missed, x.pDone, x.pMissed]; }))]
   ];
   var wb = XLSX.utils.book_new();
+  sheets = sheets.filter(function (s) { return !(s[0] === '8 Scores' && !j.scores) && !(s[0] === '9 Flags' && !j.flagsReport); });
   sheets.forEach(function (s) {
     var ws = XLSX.utils.aoa_to_sheet(s[1]);
     var rg = XLSX.utils.decode_range(ws['!ref']);
@@ -1546,6 +1614,19 @@ function drawDash() {
   var info = {};
   j.parks.forEach(function (p) { info[p.id] = p.closed ? { attn: false, html: '' } : parkStatus(p, j.alerts.filter(function (a) { return a.status === 'Open' && a.park === p.id; }).length); });
   var order = j.parks.slice().sort(function (a, b) { var r = function (p) { return p.closed ? 2 : (info[p.id].attn ? 0 : 1); }; return r(a) - r(b); });
+  // v1.8.7: park ranking by % done (switch), and overdue follow-ups
+  if (F('RANKING')) {
+    if (S.dashSort === 'pct') {
+      var pv = function (p) { if (p.closed) return -2; var c2 = { d: 0, t: 0 }; p.items.forEach(function (it) { if (it.period) return; if (it.status === 'DONE' || it.status === 'LATE') { c2.d++; c2.t++; } else if (it.status === 'MISSED' || it.status === 'OVERDUE') c2.t++; }); return c2.t ? c2.d / c2.t : -1; };
+      order = j.parks.slice().sort(function (a, b) { return pv(b) - pv(a); });
+    }
+    h += '<div class="fchips" style="margin:0 0 10px"><b style="font-size:12px;color:var(--navy)">Order</b><button class="fchip' + (S.dashSort !== 'pct' ? ' on' : '') + '" onclick="S.dashSort=\'attn\';drawDash()">Needs attention first</button><button class="fchip' + (S.dashSort === 'pct' ? ' on' : '') + '" onclick="S.dashSort=\'pct\';drawDash()">Best % done first</button></div>';
+  }
+  if (F('FOLLOWUPS')) {
+    var od = (j.alerts || []).filter(function (a) { return a.status === 'Open' && a.due && a.due < j.today; });
+    if (od.length) h += '<div class="card" style="border-left:5px solid var(--red)"><h2 style="margin:0 0 6px">Overdue follow-ups (' + od.length + ')</h2>' + od.map(function (a) {
+      return '<div class="prow" onclick="S.alertRows=S.dashData.alerts;openAlert(\'' + esc(a.id) + '\')" style="cursor:pointer"><div class="t"><b>' + esc(a.park) + ' . ' + esc(ALERT_NAMES[a.type] || a.type) + '</b><span class="muted">' + esc(a.detail) + '</span><div class="muted">' + esc(a.owner) + ', due ' + esc(fmtDayShort(a.due)) + '</div></div></div>'; }).join('') + '</div>';
+  }
   h += '<div class="parks">' + order.map(function (p) {
     if (p.closed) return '<div class="card pcard">' + parkHead(p, 'Closed on this day') + '</div>';
     var items = p.items;
@@ -1586,9 +1667,21 @@ function dashFilterList(j) {
 function alertHtml(a) {
   var typeName = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' }[a.type] || a.type;
   return '<div class="al ' + esc(a.type) + '"><b>' + esc(typeName) + '</b> <span class="muted">' + esc(a.park) + ', ' + esc(a.time) + '</span><div style="margin-top:4px;font-size:14px">' + esc(a.detail) + '</div>' +
+    (a.owner || a.due ? '<div class="fu">Follow-up: <b>' + esc(a.owner) + '</b>' + (a.due ? ', due ' + esc(fmtDayShort(a.due)) : '') + (a.status === 'Open' && a.due && a.due < todayDubai() ? ' <b style="color:var(--red)">overdue</b>' : '') + '</div>' : '') +
+    (a.status === 'Open' && F('FOLLOWUPS') ? '<div style="margin-top:8px" id="af_' + esc(a.id) + '"><div class="grid2"><div><label>Who will fix it</label><input id="ao_' + esc(a.id) + '" value="' + esc(a.owner || '') + '"></div><div><label>Due date</label><input type="date" id="ad_' + esc(a.id) + '" value="' + esc(a.due || '') + '"></div></div>' +
+      '<button class="btn b-light" style="margin-top:6px;padding:10px" onclick="assignAlert(\'' + esc(a.id) + '\')">Save follow-up</button></div>' : '') +
     (a.status === 'Open' ? '<div style="margin-top:8px" id="ac_' + esc(a.id) + '"><textarea placeholder="What was done" id="an_' + esc(a.id) + '"></textarea><button class="btn b-navy" style="margin-top:6px;padding:10px" onclick="closeAlert(\'' + esc(a.id) + '\')">Close alert</button></div>' :
       '<div class="muted" style="margin-top:6px">Closed by ' + esc(a.closedBy) + ' at ' + esc(a.closedAt) + ': ' + esc(a.note) + '</div>') +
     (a.subId ? '<button class="link" onclick="showSub(\'' + esc(a.subId) + '\')">View the check</button>' : '') + '</div>';
+}
+// v1.8.7: follow-ups
+async function assignAlert(id) {
+  var owner = $('ao_' + id).value.trim(), due = $('ad_' + id).value;
+  if (!owner || !due) { alert('Enter who will fix it and the due date.'); return; }
+  var j = await api('alertAssign', { session: S.mgr.session, alertId: id, owner: owner, due: due });
+  if (!j.ok) { alert(j.error); return; }
+  [S.alertRows, S.dashData && S.dashData.alerts].forEach(function (list) { (list || []).forEach(function (r) { if (r.id === id) { r.owner = owner; r.due = due; } }); });
+  $('af_' + id).insertAdjacentHTML('beforeend', '<div class="okmsg">Follow-up saved</div>');
 }
 async function closeAlert(id) {
   var note = $('an_' + id).value.trim();
@@ -1641,7 +1734,7 @@ function drawAlerts() {
     h += '<div class="sech"><span class="n" style="background:' + x.g[2] + '">' + x.list.length + '</span>' + x.g[1] + ' <small>' + x.g[4] + '</small></div><div class="agrid">' +
       x.list.map(function (a) {
         return '<div class="atile" style="border-left-color:' + x.g[2] + '" onclick="openAlert(\'' + esc(a.id) + '\')"><div class="t"><span>' + esc(ALERT_NAMES[a.type] || a.type) + '</span><span class="pk" style="background:' + parkColor(a.park) + '">' + esc(a.park) + '</span></div>' +
-          '<div class="d">' + esc(a.detail) + '</div><div class="m"><span>' + esc(fmtDayShort(String(a.time).substring(0, 10)).replace(/ \d{4}$/, '') + ' ' + String(a.time).substring(11, 16)) + '</span>' + (closed ? '<span>Closed</span>' : '<u>Open</u>') + '</div></div>';
+          '<div class="d">' + esc(a.detail) + '</div>' + (a.owner ? '<div class="muted" style="font-size:12px">' + esc(a.owner) + (a.due ? ', due ' + esc(fmtDayShort(a.due).replace(/ \d{4}$/, '')) : '') + (a.due && a.due < todayDubai() && !closed ? ' <b style="color:var(--red)">overdue</b>' : '') + '</div>' : '') + '<div class="m"><span>' + esc(fmtDayShort(String(a.time).substring(0, 10)).replace(/ \d{4}$/, '') + ' ' + String(a.time).substring(11, 16)) + '</span>' + (closed ? '<span>Closed</span>' : '<u>Open</u>') + '</div></div>';
       }).join('') + '</div>';
   });
   $('mgrBody').innerHTML = h;
@@ -1695,9 +1788,9 @@ async function renderLog() {
   var many = from !== to;
   var h = top + '<div class="card"><h2>Who did what, ' + esc(periodText(f)) + ' (' + (j.total || j.rows.length) + ')</h2>' +
     (j.limited ? '<p class="muted">Showing the latest ' + j.rows.length + '. Choose a shorter period to see the rest.</p>' : '') +
-    '<div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Park</th><th>Check</th><th>Staff</th><th>Took</th><th>Fails</th><th>Distance</th><th>Flags</th></tr>' +
+    '<div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Park</th><th>Check</th><th>Staff</th><th>Took</th><th>Fails</th>' + (F('SCORING') ? '<th>Score</th>' : '') + '<th>Distance</th><th>Flags</th></tr>' +
     j.rows.map(function (r) {
-      return '<tr class="click" onclick="showSub(\'' + esc(r.id) + '\')">' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(r.day)) + '</td>' : '') + '<td>' + esc(r.time) + '</td><td>' + esc(r.park) + '</td><td>' + esc(r.what) + '<div class="muted">' + esc(r.point) + '</div></td><td>' + esc(r.staff) + '</td><td>' + esc(fmtDur(r.duration)) + '</td><td>' + (String(r.fails) !== '0' && r.fails !== '' ? '<span class="flag">' + esc(r.fails) + '</span>' : '0') + '</td><td>' + esc(r.distance ? r.distance + ' m' : '') + '</td><td class="flag">' + esc(r.flags) + '</td></tr>';
+      return '<tr class="click" onclick="showSub(\'' + esc(r.id) + '\')">' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(r.day)) + '</td>' : '') + '<td>' + esc(r.time) + '</td><td>' + esc(r.park) + '</td><td>' + esc(r.what) + '<div class="muted">' + esc(r.point) + '</div></td><td>' + esc(r.staff) + '</td><td>' + esc(fmtDur(r.duration)) + '</td><td>' + (String(r.fails) !== '0' && r.fails !== '' ? '<span class="flag">' + esc(r.fails) + '</span>' : '0') + '</td>' + (F('SCORING') ? '<td>' + (r.score === null || r.score === undefined ? '' : pctCell(r.score)) + '</td>' : '') + '<td>' + esc(r.distance ? r.distance + ' m' : '') + '</td><td class="flag">' + esc(r.flags) + '</td></tr>';
     }).join('') + '</table></div></div>';
   if (j.audit && j.audit.length) {
     h += '<div class="card"><h2>System log</h2><div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr>' +
@@ -1718,7 +1811,7 @@ async function showSub(id) {
   if (!j.ok) { $('infoBody').innerHTML = '<div class="err">' + esc(j.error) + '</div>'; return; }
   var s = j.sub;
   var h = '<h2>' + esc(s.what) + '</h2><p class="muted">' + esc(s.point) + ', ' + esc(s.park) + '. By ' + esc(s.staff) + '. Scanned ' + esc(String(s.scan).substring(11)) + ', submitted ' + esc(String(s.time).substring(11)) + ' (' + esc(fmtDur(s.duration)) + ').' +
-    (s.distance ? ' ' + esc(s.distance) + ' m from the park centre.' : '') + '</p>' + (s.flags ? '<div class="err">' + esc(s.flags) + '</div>' : '');
+    (s.distance ? ' ' + esc(s.distance) + ' m from the park centre.' : '') + (s.score !== null && s.score !== undefined ? ' Score ' + esc(s.score) + '%.' : '') + '</p>' + (s.flags ? '<div class="err">' + esc(s.flags) + '</div>' : '');
   if (j.answers.length) {
     h += '<table class="tbl" style="margin-top:10px">' + j.answers.map(function (a) {
       return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.prompt) + (a.comment ? '<div class="muted">' + esc(a.comment) + '</div>' : '') + (a.photo ? '<div><button class="link" onclick="viewImg(\'' + esc(s.id) + '\',\'' + esc(a.no) + '\',this)">' + (a.answer === 'Signed' ? 'View signature' : 'View photo') + '</button></div>' : '') + '</td><td' + (a.result === 'FAIL' ? ' class="flag"' : '') + '>' + esc(a.answer) + '</td></tr>';
@@ -1758,11 +1851,12 @@ async function renderStaff() {
   var roleOpts = Object.keys(ROLE_NAMES).filter(function (r) { return r !== 'CLEVEL' || S.mgr.role === 'CLEVEL'; }).map(function (r) { return '<option value="' + r + '">' + ROLE_NAMES[r] + '</option>'; }).join('');
   var h = '<div class="card"><h2 id="stfHead">Add staff member</h2><input type="hidden" id="stfId"><label for="stfName">Name</label><input id="stfName">' +
     '<div class="grid2"><div><label for="stfPark">Park</label><select id="stfPark">' + parkOpts + '</select></div><div><label for="stfRole">Role</label><select id="stfRole">' + roleOpts + '</select></div></div>' +
+    (F('EMPLOYEE_ID') ? '<label for="stfEmp">Employee ID</label><input id="stfEmp" maxlength="30">' : '') +
     '<div id="stfEditOnly" class="hide"><label for="stfActive">Active</label><select id="stfActive"><option>Yes</option><option>No</option></select>' +
     '<label style="text-transform:none;font-size:14px;color:var(--ink)"><input type="checkbox" id="stfReset" style="width:auto"> Issue a new PIN</label></div>' +
     '<button class="btn b-orange" onclick="saveStaff()">Save</button><button class="link" onclick="renderStaff()">Clear</button></div>';
-  h += '<div class="card"><h2>Staff (' + j.rows.length + ')</h2><div class="scroll"><table class="tbl"><tr><th>Name</th><th>Park</th><th>Role</th><th>Active</th><th>Last check</th><th></th></tr>' +
-    j.rows.map(function (r) { return '<tr><td>' + esc(r.name) + '<div class="muted">' + esc(r.id) + '</div></td><td>' + esc(r.park) + '</td><td>' + esc(ROLE_NAMES[r.role] || r.role) + '</td><td>' + esc(r.active) + '</td><td>' + esc(r.lastUsed) + '</td><td><button class="link" style="margin:0" onclick="editStaff(\'' + esc(r.id) + '\')">Edit</button></td></tr>'; }).join('') +
+  h += '<div class="card"><h2>Staff (' + j.rows.length + ')</h2><div class="scroll"><table class="tbl"><tr><th>Name</th>' + (F('EMPLOYEE_ID') ? '<th>Employee ID</th>' : '') + '<th>Park</th><th>Role</th><th>Active</th><th>Last check</th><th></th></tr>' +
+    j.rows.map(function (r) { return '<tr><td>' + esc(r.name) + '<div class="muted">' + esc(r.id) + '</div></td>' + (F('EMPLOYEE_ID') ? '<td>' + esc(r.empId) + '</td>' : '') + '<td>' + esc(r.park) + '</td><td>' + esc(ROLE_NAMES[r.role] || r.role) + '</td><td>' + esc(r.active) + '</td><td>' + esc(r.lastUsed) + '</td><td><button class="link" style="margin:0" onclick="editStaff(\'' + esc(r.id) + '\')">Edit</button></td></tr>'; }).join('') +
     '</table></div></div>';
   $('mgrBody').innerHTML = h;
 }
@@ -1771,11 +1865,13 @@ function editStaff(id) {
   $('stfHead').textContent = 'Edit ' + r.name;
   $('stfId').value = r.id; $('stfName').value = r.name; $('stfPark').value = r.park; $('stfRole').value = r.role; $('stfActive').value = r.active || 'Yes';
   $('stfReset').checked = false;
+  if ($('stfEmp')) $('stfEmp').value = r.empId || '';
   show('stfEditOnly');
   window.scrollTo(0, 0);
 }
 async function saveStaff() {
   var st = { id: $('stfId').value, name: $('stfName').value.trim(), park: $('stfPark').value, role: $('stfRole').value, active: $('stfActive').value, resetPin: $('stfReset').checked };
+  if ($('stfEmp')) st.empId = $('stfEmp').value.trim();
   var j = await api('staffSave', { session: S.mgr.session, staff: st });
   if (!j.ok) { alert(j.error); return; }
   if (j.pin) {
@@ -1785,6 +1881,105 @@ async function saveStaff() {
   var b = await api('bootstrap');
   if (b && b.ok) { S.boot = b; onPark(); }
   renderStaff();
+}
+
+// ---------------------------------------------------------------- v1.8.7 Logbook (managers)
+async function renderLogbook() {
+  S.lbPark = S.lbPark || 'ALL';
+  var parks = ((S.boot && S.boot.parks) || []).filter(function (p) { return roleRank(S.mgr.role) >= 3 || !S.mgr.park || S.mgr.park === 'ALL' || p.id === S.mgr.park; });
+  var top = '<div class="card"><h2>Logbook</h2><p class="muted">Shift handover notes. The last 24 hours also show on each park\'s home screen.</p>' +
+    '<div class="grid2"><div><label>Park</label><select id="lbPark" onchange="S.lbPark=this.value;renderLogbook()">' + parkOptions(S.lbPark) + '</select></div>' +
+    '<div><label>Add a note for</label><select id="lbAddPark">' + parks.map(function (p) { return '<option value="' + esc(p.id) + '"' + (S.lbPark === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
+    '<textarea id="lbNote" maxlength="1000" placeholder="What the next shift needs to know"></textarea><button class="btn b-orange" onclick="addLogbook()">Add note</button></div>';
+  $('mgrBody').innerHTML = top + LOADING;
+  var j = await api('logbookList', { session: S.mgr.session, park: S.lbPark });
+  if (!j.ok) { mgrErr(j); return; }
+  $('mgrBody').innerHTML = top + '<div class="card"><h2>Last 7 days (' + j.rows.length + ')</h2>' + (j.rows.length ? j.rows.map(function (r) {
+    return '<div class="prow"><span class="pdot" style="background:' + parkColor(r.park) + '"></span><div class="t"><b>' + esc(r.park) + ' . ' + esc(r.name) + '</b> <span class="muted">' + esc(fmtDayShort(String(r.time).substring(0, 10))) + ' ' + esc(String(r.time).substring(11, 16)) + '</span><div style="white-space:pre-wrap">' + esc(r.note) + '</div></div></div>';
+  }).join('') : '<p class="muted">No notes yet.</p>') + '</div>';
+}
+async function addLogbook() {
+  var t = $('lbNote').value.trim();
+  if (!t) { alert('Write the note first.'); return; }
+  var j = await api('logbookAdd', { session: S.mgr.session, park: $('lbAddPark').value, note: t });
+  if (!j.ok) { alert(j.error); return; }
+  renderLogbook();
+}
+
+// ---------------------------------------------------------------- v1.8.7 Checklists page (edit checklists in the portal)
+var ANS_TYPE_NAMES = { YESNO: 'Yes / No', YESNONA: 'Yes / No / N/A', NUMBER: 'Number', NUMBERNA: 'Number or N/A', TEXT: 'Text (can be empty)', DATE: 'Date', DATEOPT: 'Date (can be empty)', TIME: 'Time', DATETIME: 'Date and time',
+  CHOICE: 'Choice (Question | A; B; C)', PHOTO: 'Photo', PHOTOOPT: 'Photo (if applicable)', SIGNATURE: 'Signature', SIGNATUREOPT: 'Signature (if applicable)' };
+var SLOT_NAMES = [['OPENING', 'Opening'], ['CLOSING', 'Closing'], ['DAY', 'During the day'], ['WEEKLY', 'Weekly (any day)'], ['WEEKLY:MON', 'Every Monday'], ['WEEKLY:TUE', 'Every Tuesday'], ['WEEKLY:WED', 'Every Wednesday'],
+  ['WEEKLY:THU', 'Every Thursday'], ['WEEKLY:FRI', 'Every Friday'], ['WEEKLY:SAT', 'Every Saturday'], ['WEEKLY:SUN', 'Every Sunday'], ['MONTHLY', 'Monthly'], ['ONDEMAND', 'On demand (any time)'],
+  ['DAYS:MON-FRI', 'Monday to Friday'], ['DAYS:TUE-FRI', 'Tuesday to Friday'], ['DAYS:FRI-SUN', 'Friday to Sunday'], ['DAYS:SAT-SUN', 'Saturday and Sunday']];
+async function renderTpl() {
+  $('mgrBody').innerHTML = LOADING;
+  var j = await api('tplList', { session: S.mgr.session });
+  if (!j.ok) { mgrErr(j); return; }
+  S.tpl = j; S.tplEdit = null;
+  drawTplList();
+}
+function drawTplList() {
+  var j = S.tpl, q = (S.tplQ || '').toLowerCase();
+  var list = j.checklists.filter(function (c) { return !q || (c.name + ' ' + c.id).toLowerCase().indexOf(q) > -1; });
+  var slotName = function (s) { var x = SLOT_NAMES.filter(function (n) { return n[0] === String(s).toUpperCase(); })[0]; return x ? x[1] : s; };
+  $('mgrBody').innerHTML = '<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0;margin-right:auto">Checklists (' + j.checklists.length + ')</h2>' +
+    '<button class="btn b-orange" style="width:auto;margin:0" onclick="editTpl(null)">+ New checklist</button></div>' +
+    '<p class="muted">Changes apply to new checks straight away. Past checks keep the questions they were answered with. To add a checklist to a QR code, tick it on the check point.</p>' +
+    '<input placeholder="Search" value="' + esc(S.tplQ || '') + '" oninput="S.tplQ=this.value;drawTplList();this.focus();this.setSelectionRange(this.value.length,this.value.length)"></div>' +
+    '<div class="card"><div class="scroll"><table class="tbl"><tr><th>Checklist</th><th>When</th><th>Parks</th>' + (F('CHECKLIST_ROLES') ? '<th>Who</th>' : '') + '<th>Questions</th><th></th></tr>' +
+    list.map(function (c) { return '<tr' + (c.active ? '' : ' style="opacity:.5"') + '><td><b>' + esc(c.name) + '</b><div class="muted">' + esc(c.id) + (c.active ? '' : ' . switched off') + '</div></td><td>' + esc(slotName(c.slot)) + '</td><td>' + esc(c.parks) + '</td>' +
+      (F('CHECKLIST_ROLES') ? '<td>' + esc(c.roles || 'Everyone') + '</td>' : '') + '<td>' + c.items.length + '</td><td><button class="link" style="margin:0" onclick="editTpl(\'' + esc(c.id) + '\')">Edit</button></td></tr>'; }).join('') +
+    '</table></div></div>';
+}
+function editTpl(id) {
+  var c = id ? S.tpl.checklists.filter(function (x) { return x.id === id; })[0] : { id: '', name: '', slot: 'DAY', parks: 'ALL', roles: '', active: true, items: [{ section: '', prompt: '', type: 'YESNO' }] };
+  S.tplEdit = JSON.parse(JSON.stringify(c));
+  drawTplEdit();
+}
+function tplGrab() { // keep what was typed before redrawing
+  var e = S.tplEdit; if (!e || !$('tplName')) return;
+  e.name = $('tplName').value; e.slot = $('tplSlot').value === 'CUSTOM' ? $('tplSlotC').value.trim().toUpperCase() : $('tplSlot').value; e.active = $('tplAct').value === 'Yes';
+  var all = $('tplParkALL').checked, ps = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.tplPark'), function (b) { if (b.checked) ps.push(b.value); });
+  e.parks = all || !ps.length ? 'ALL' : ps.join(',');
+  var rs = []; Array.prototype.forEach.call(document.querySelectorAll('.tplRole'), function (b) { if (b.checked) rs.push(b.value); }); e.roles = rs.join(',');
+  e.items.forEach(function (it, i) { it.section = $('tis_' + i).value; it.prompt = $('tip_' + i).value; it.type = $('tit_' + i).value; });
+}
+function drawTplEdit() {
+  var e = S.tplEdit, j = S.tpl;
+  var known = SLOT_NAMES.some(function (s) { return s[0] === String(e.slot).toUpperCase(); });
+  var parks = String(e.parks || 'ALL').toUpperCase().split(','), roles = String(e.roles || '').toUpperCase().split(',');
+  var sens = j.sensitive.indexOf(e.id) > -1;
+  var h = '<div class="card"><button class="link" style="margin:0 0 8px" onclick="drawTplList()">&larr; All checklists</button><h2>' + (e.id ? 'Edit ' + esc(e.name) : 'New checklist') + '</h2>' +
+    (e.id ? '<p class="muted">ID ' + esc(e.id) + (sens ? '. This form holds customer details and is stored privately; edit with care.' : '') + '</p>' : '') +
+    '<label>Name</label><input id="tplName" value="' + esc(e.name) + '">' +
+    '<div class="grid2"><div><label>When</label><select id="tplSlot" onchange="tplGrab();drawTplEdit()">' + SLOT_NAMES.map(function (s) { return '<option value="' + s[0] + '"' + (String(e.slot).toUpperCase() === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') +
+      '<option value="CUSTOM"' + (known ? '' : ' selected') + '>Other days (type below)</option></select>' + (known ? '<input type="hidden" id="tplSlotC" value="">' : '<input id="tplSlotC" placeholder="DAYS:MON-THU" value="' + esc(e.slot) + '">') + '</div>' +
+    '<div><label>Active</label><select id="tplAct"><option' + (e.active ? ' selected' : '') + '>Yes</option><option' + (e.active ? '' : ' selected') + '>No</option></select></div></div>' +
+    '<label>Parks</label><div class="fchips"><label class="fchip" style="text-transform:none"><input type="checkbox" id="tplParkALL" style="width:auto"' + (parks[0] === 'ALL' ? ' checked' : '') + '> All parks</label>' +
+      j.parks.map(function (p) { return '<label class="fchip" style="text-transform:none"><input type="checkbox" class="tplPark" style="width:auto" value="' + esc(p.id) + '"' + (parks.indexOf(p.id) > -1 ? ' checked' : '') + '> ' + esc(p.id) + '</label>'; }).join('') + '</div>' +
+    (F('CHECKLIST_ROLES') ? '<label>Who can complete it (none ticked = everyone)</label><div class="fchips">' + j.roles.map(function (r) { return '<label class="fchip" style="text-transform:none"><input type="checkbox" class="tplRole" style="width:auto" value="' + r + '"' + (roles.indexOf(r) > -1 ? ' checked' : '') + '> ' + esc(ROLE_NAMES[r] || r) + '</label>'; }).join('') + '</div>' :
+      String(e.roles || '').split(',').filter(String).map(function (r) { return '<input type="checkbox" class="tplRole hide" value="' + esc(r) + '" checked>'; }).join('')) + '</div>';
+  h += '<div class="card"><h2>Questions (' + e.items.length + ')</h2>' + e.items.map(function (it, i) {
+    return '<div class="tplrow"><div class="grid3"><div><label>Section</label><input id="tis_' + i + '" value="' + esc(it.section) + '"></div><div><label>' + (i + 1) + '. Question</label><input id="tip_' + i + '" value="' + esc(it.prompt) + '"></div>' +
+      '<div><label>Answer</label><select id="tit_' + i + '">' + j.types.map(function (t) { return '<option value="' + t + '"' + (it.type === t ? ' selected' : '') + '>' + esc(ANS_TYPE_NAMES[t] || t) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="acts">' + (i ? '<button class="link" style="margin:0" onclick="tplMove(' + i + ',-1)">Move up</button>' : '') + (i < e.items.length - 1 ? '<button class="link" style="margin:0" onclick="tplMove(' + i + ',1)">Move down</button>' : '') +
+      '<button class="link" style="margin:0;color:var(--red)" onclick="tplDel(' + i + ')">Remove</button></div></div>';
+  }).join('') + '<button class="btn b-light" onclick="tplAdd()">+ Add a question</button><button class="btn b-orange" onclick="saveTpl()">Save checklist</button></div>';
+  $('mgrBody').innerHTML = h;
+}
+function tplMove(i, d) { tplGrab(); var a = S.tplEdit.items, t = a[i]; a[i] = a[i + d]; a[i + d] = t; drawTplEdit(); }
+function tplDel(i) { tplGrab(); if (S.tplEdit.items.length < 2) { alert('A checklist needs at least one question.'); return; } S.tplEdit.items.splice(i, 1); drawTplEdit(); }
+function tplAdd() { tplGrab(); var a = S.tplEdit.items, last = a[a.length - 1] || {}; a.push({ section: last.section || '', prompt: '', type: last.type || 'YESNO' }); drawTplEdit(); }
+async function saveTpl() {
+  tplGrab();
+  var e = S.tplEdit;
+  if (!e.name.trim()) { alert('Enter the checklist name.'); return; }
+  var j = await api('tplSave', { session: S.mgr.session, checklist: { id: e.id, name: e.name, slot: e.slot, parks: e.parks, roles: e.roles, active: e.active ? 'Yes' : 'No', items: e.items } });
+  if (!j.ok) { alert(j.error); return; }
+  alert(e.id ? 'Saved.' : 'Saved as ' + j.id + '. Tick it on a check point so staff can scan it.');
+  renderTpl();
 }
 
 // ---------------------------------------------------------------- check points
@@ -1919,8 +2114,29 @@ async function renderSettings(mode, parkId) {
     'ROUND_AFTER_OPEN_MIN', 'ROUND_EVERY_MIN', 'ROUND_WINDOW_MIN', 'ROUND_LATE_MIN', 'MIN_CHECKLIST_SEC', 'MIN_SEC_PER_ITEM', 'SUCCESSION_SEC', 'ENERGY_SUCCESSION_SEC', 'SCAN_MAX_AGE_MIN', 'SUMMARY_HOUR', 'ALERTS_START'];
   h += '<div class="card"><h2>Rules</h2>' + keys.map(function (k) { return '<label for="set_' + k + '">' + esc(k.replace(/_/g, ' ').toLowerCase()) + '</label><input id="set_' + k + '" value="' + esc(s[k]) + '">'; }).join('') +
     '<button class="btn b-orange" onclick="saveRules()">Save rules</button></div>';
+  h += '<div class="card"><h2>Extra features</h2><p class="muted">Each one stays off until it is approved. Switching one on or off changes nothing else, and no data is lost.</p>' +
+    FEATURE_LIST.map(function (f) { var on = String(s['FEAT_' + f[0]] || 'OFF').toUpperCase() === 'ON';
+      return '<div class="frow"><div><b>' + esc(f[1]) + '</b><div class="muted">' + esc(f[2]) + '</div></div><div class="yn"><button class="' + (on ? 'on y' : 'y') + '" onclick="setFeature(\'' + f[0] + '\',\'ON\')">ON</button><button class="' + (on ? 'na' : 'on na') + '" onclick="setFeature(\'' + f[0] + '\',\'OFF\')">OFF</button></div></div>'; }).join('') + '</div>';
   h += '<p class="muted">Each park\'s hours, location and manager email are under Parks in the side menu.</p>';
   $('mgrBody').innerHTML = h;
+}
+var FEATURE_LIST = [
+  ['FLAGS_REPORT', 'Flags report', 'A section in Reports with flags per park per month, by type, and the checklists flagged most (Ops HOD and C-level).'],
+  ['WEEKLY_EMAIL', 'Weekly email and graphs', 'A weekly summary email on Monday morning with bar graphs, and park bars in Reports.'],
+  ['CHECKLIST_EDIT', 'Edit checklists in the portal', 'A Checklists page under Setup to add, edit, reorder and switch off questions and checklists.'],
+  ['CHECKLIST_ROLES', 'Who completes each checklist', 'Choose roles per checklist. After scanning, staff see only the checklists their role may do. No roles set = everyone.'],
+  ['FOLLOWUPS', 'Follow-ups', 'Set who will fix an open alert and by when. Overdue follow-ups show on the dashboard.'],
+  ['EMPLOYEE_ID', 'Employee ID', 'The company employee number on the Staff page.'],
+  ['RANKING', 'Park ranking', 'Sort the dashboard park cards by % done.'],
+  ['SCORING', 'Scoring and points', 'Each checklist gets a score (% of items OK) in the Log and Reports, and staff points (1 per on-time check).'],
+  ['LOGBOOK', 'Logbook', 'Shift handover notes per park. Staff read and add notes from the home screen with their PIN; managers use the Logbook page.']
+];
+async function setFeature(k, v) {
+  var j = await api('settingsSave', { session: S.mgr.session, settings: (function () { var o = {}; o['FEAT_' + k] = v; return o; })() });
+  if (!j.ok) { alert(j.error); return; }
+  await refreshBoot();
+  drawNav();
+  renderSettings('rules');
 }
 function parkForm(p, i) {
   p = p || {};
