@@ -402,7 +402,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.7.5 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.7.6 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -455,7 +455,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.7.5-TEST';
+var VERSION = '1.8.7.6-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -657,6 +657,9 @@ function closeReminder() { if (S.remKey) lsSet(S.remKey, '1'); hide('remModal');
 function saveLocal() { lsSet('mxpc_park', $('selPark').value); lsSet('mxpc_staff', $('selStaff').value); }
 function staffName(id) { var s = (S.boot.staff || []).filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
 // v1.8.7.5: the Home button at the top opens the dashboard when a manager is logged in, otherwise the first page
+// v1.8.7.6: distances up to 20 m in metres, above that in km (150 m = 0.15 km, 87765 m = 87.8 km)
+function distTxt(m) { m = Number(m); if (isNaN(m)) return ''; if (m <= 20) return Math.round(m) + ' m'; var k = m / 1000; return (k < 10 ? Math.round(k * 100) / 100 : Math.round(k * 10) / 10) + ' km'; }
+function kmTxt(t) { return String(t === null || t === undefined ? '' : t).replace(/OUTSIDE_PARK (\d+)\s?m\b/g, function (x, n) { return 'OUTSIDE_PARK ' + distTxt(n); }); }
 function homeBtn() { if (S.mgr && S.mgr.session) { stopScan(); stopGps(); S.scan = null; S.mgrTab = 'dash'; renderMgr(); } else goHome(); }
 function goHome() { stopScan(); stopGps(); S.scan = null; view('vHome'); loadDue(); }
 
@@ -1313,7 +1316,7 @@ function inspBlock(r, alerts) {
   }
   h += '</table>';
   alerts.forEach(function (a) {
-    h += '<div class="note"><b>' + esc(ALERT_NAMES[a.type] || a.type) + ':</b> ' + esc(a.detail) + '<br>' +
+    h += '<div class="note"><b>' + esc(ALERT_NAMES[a.type] || a.type) + ':</b> ' + esc(kmTxt(a.detail)) + '<br>' +
       (a.status === 'Open' ? '<b>Action:</b> open, being followed up.' : '<b>Action taken:</b> ' + esc(a.note || 'Closed') + ' (closed by ' + esc(a.closedBy) + ', ' + esc(a.closedAt) + ')') + '</div>';
   });
   return h + '<div style="font-size:9px;color:#777;margin-top:2px">Ref ' + esc(r.id) + '</div></div>';
@@ -1366,7 +1369,7 @@ function internalReport(j) {
   h += '<h3>4. Repeat failures</h3><p class="muted" style="margin:0 0 6px">The same item answered No, or the same temperature or AC problem, on 2 or more days.</p>' +
     tbl(['Park', 'Checklist or unit', 'Item', 'Days', 'Last'], j.repeats.map(function (x) { return '<tr><td>' + esc(x.park) + '</td><td>' + esc(x.checklist) + '</td><td>' + esc(x.prompt) + '</td><td><b>' + x.days + '</b></td><td>' + esc(x.last) + '</td></tr>'; }));
   h += '<h3>5. Problems found and what was done</h3>' + tbl(['When', 'Park', 'Problem', 'What was done', 'Status'], (j.actions || []).map(function (a) {
-    return '<tr><td style="white-space:nowrap">' + esc(a.when) + '</td><td>' + esc(a.park) + '</td><td><b>' + esc(ALERT_NAMES[a.type] || a.type) + '</b><div class="muted">' + esc(a.detail) + '</div></td><td>' + esc(a.note) + (a.closedBy ? '<div class="muted">' + esc(a.closedBy) + ', ' + esc(a.closedAt) + '</div>' : '') + '</td><td>' +
+    return '<tr><td style="white-space:nowrap">' + esc(a.when) + '</td><td>' + esc(a.park) + '</td><td><b>' + esc(ALERT_NAMES[a.type] || a.type) + '</b><div class="muted">' + esc(kmTxt(a.detail)) + '</div></td><td>' + esc(a.note) + (a.closedBy ? '<div class="muted">' + esc(a.closedBy) + ', ' + esc(a.closedAt) + '</div>' : '') + '</td><td>' +
       (a.status === 'Open' ? '<b style="color:#DA291C">Open</b>' : '<b style="color:#2e9e44">Closed</b>') + '</td></tr>';
   }));
   var sc = !!j.scores; // v1.8.7: points (1 per on-time check) when scoring is on, highest first
@@ -1413,7 +1416,7 @@ async function repExcel() {
     ['2 Day by day', [['Day', 'On time %', 'Missed']].concat(j.trend.map(function (t) { return [t.label, pc(t.pct), t.missed]; }))],
     ['3 Most missed', [['Park', 'Check', 'Missed', 'Late']].concat(j.missed.map(function (m) { return [m.park, m.check, m.missed, m.late]; }))],
     ['4 Repeat failures', [['Park', 'Checklist or unit', 'Item', 'Days', 'Last']].concat(j.repeats.map(function (x) { return [x.park, x.checklist, x.prompt, x.days, x.last]; }))],
-    ['4b Problems and actions', [['When', 'Park', 'Problem', 'Detail', 'What was done', 'Closed by', 'Closed at', 'Status']].concat((j.actions || []).map(function (a) { return [a.when, a.park, ALERT_NAMES[a.type] || a.type, a.detail, a.note, a.closedBy, a.closedAt, a.status]; }))],
+    ['4b Problems and actions', [['When', 'Park', 'Problem', 'Detail', 'What was done', 'Closed by', 'Closed at', 'Status']].concat((j.actions || []).map(function (a) { return [a.when, a.park, ALERT_NAMES[a.type] || a.type, kmTxt(a.detail), a.note, a.closedBy, a.closedAt, a.status]; }))],
     ['5 Staff', [['Staff', 'Park', 'Checks done', 'Late', 'Late %'].concat(j.scores ? ['Points'] : [])].concat(j.staff.map(function (x) { return [x.name, x.park, x.total, x.late, pc(x.latePct)].concat(j.scores ? [x.points] : []); }))],
     ['6 Weekly and monthly', [['Park', 'Checklist', 'Period', 'Status', 'Done by', 'Done at']].concat(j.periods.map(function (x) { return [x.park, x.name, x.window, x.status === 'DONE' ? 'Done' : (x.status === 'MISSED' ? 'Missed' : 'Open'), x.by || '', x.at || '']; }))],
     ['7 Monthly history', [['Month', 'Park', 'On time %', 'On time', 'Late', 'Missed', 'Weekly and monthly done', 'Weekly and monthly missed']].concat((j.history || []).map(function (x) { return [x.month, x.park, pc(x.pct), x.done, x.late, x.missed, x.pDone, x.pMissed]; }))],
@@ -1690,7 +1693,7 @@ function drawDash() {
   if (F('FOLLOWUPS')) {
     var od = (j.alerts || []).filter(function (a) { return a.status === 'Open' && a.due && a.due < j.today; });
     if (od.length) h += '<div class="card" style="border-left:5px solid var(--red)"><h2 style="margin:0 0 6px">Overdue follow-ups (' + od.length + ')</h2>' + od.map(function (a) {
-      return '<div class="prow" onclick="S.alertRows=S.dashData.alerts;openAlert(\'' + esc(a.id) + '\')" style="cursor:pointer"><div class="t"><b>' + esc(a.park) + ' . ' + esc(ALERT_NAMES[a.type] || a.type) + '</b><span class="muted">' + esc(a.detail) + '</span><div class="muted">' + esc(a.owner) + ', due ' + esc(fmtDayShort(a.due)) + '</div></div></div>'; }).join('') + '</div>';
+      return '<div class="prow" onclick="S.alertRows=S.dashData.alerts;openAlert(\'' + esc(a.id) + '\')" style="cursor:pointer"><div class="t"><b>' + esc(a.park) + ' . ' + esc(ALERT_NAMES[a.type] || a.type) + '</b><span class="muted">' + esc(kmTxt(a.detail)) + '</span><div class="muted">' + esc(a.owner) + ', due ' + esc(fmtDayShort(a.due)) + '</div></div></div>'; }).join('') + '</div>';
   }
   h += '<div class="parks">' + order.map(function (p) {
     if (p.closed) return '<div class="card pcard">' + parkHead(p, 'Closed on this day') + '</div>';
@@ -1744,7 +1747,7 @@ function dashFilterList(j) {
 }
 function alertHtml(a) {
   var typeName = { CHECK_FAIL: 'Check failed', FIRST_AID: 'First Aid follow-up', OVERDUE: 'Overdue checks', MISSED: 'Missed check', AC_RULE: 'AC rule', TEMPERATURE: 'Temperature', CLOSING_ENERGY: 'Closing energy', FALSIFICATION: 'Flagged for review' }[a.type] || a.type;
-  return '<div class="al ' + esc(a.type) + '"><b>' + esc(typeName) + '</b> <span class="muted">' + esc(a.park) + ', ' + esc(a.time) + '</span><div style="margin-top:4px;font-size:14px">' + esc(a.detail) + '</div>' +
+  return '<div class="al ' + esc(a.type) + '"><b>' + esc(typeName) + '</b> <span class="muted">' + esc(a.park) + ', ' + esc(a.time) + '</span><div style="margin-top:4px;font-size:14px">' + esc(kmTxt(a.detail)) + '</div>' +
     (a.owner || a.due ? '<div class="fu">Follow-up: <b>' + esc(a.owner) + '</b>' + (a.due ? ', due ' + esc(fmtDayShort(a.due)) : '') + (a.status === 'Open' && a.due && a.due < todayDubai() ? ' <b style="color:var(--red)">overdue</b>' : '') + '</div>' : '') +
     (a.status === 'Open' && F('FOLLOWUPS') ? '<div style="margin-top:8px" id="af_' + esc(a.id) + '"><div class="grid2"><div><label>Who will fix it</label><input id="ao_' + esc(a.id) + '" value="' + esc(a.owner || '') + '"></div><div><label>Due date</label><input type="date" id="ad_' + esc(a.id) + '" value="' + esc(a.due || '') + '"></div></div>' +
       '<button class="btn b-light" style="margin-top:6px;padding:10px" onclick="assignAlert(\'' + esc(a.id) + '\')">Save follow-up</button></div>' : '') +
@@ -1812,7 +1815,7 @@ function drawAlerts() {
     h += '<div class="sech"><span class="n" style="background:' + x.g[2] + '">' + x.list.length + '</span>' + x.g[1] + ' <small>' + x.g[4] + '</small></div><div class="agrid">' +
       x.list.map(function (a) {
         return '<div class="atile" style="border-left-color:' + x.g[2] + '" onclick="openAlert(\'' + esc(a.id) + '\')"><div class="t"><span>' + esc(ALERT_NAMES[a.type] || a.type) + '</span><span class="pk" style="background:' + parkColor(a.park) + '">' + esc(a.park) + '</span></div>' +
-          '<div class="d">' + esc(a.detail) + '</div>' + (a.owner ? '<div class="muted" style="font-size:12px">' + esc(a.owner) + (a.due ? ', due ' + esc(fmtDayShort(a.due).replace(/ \d{4}$/, '')) : '') + (a.due && a.due < todayDubai() && !closed ? ' <b style="color:var(--red)">overdue</b>' : '') + '</div>' : '') + '<div class="m"><span>' + esc(fmtDayShort(String(a.time).substring(0, 10)).replace(/ \d{4}$/, '') + ' ' + String(a.time).substring(11, 16)) + '</span>' + (closed ? '<span>Closed</span>' : '<u>Open</u>') + '</div></div>';
+          '<div class="d">' + esc(kmTxt(a.detail)) + '</div>' + (a.owner ? '<div class="muted" style="font-size:12px">' + esc(a.owner) + (a.due ? ', due ' + esc(fmtDayShort(a.due).replace(/ \d{4}$/, '')) : '') + (a.due && a.due < todayDubai() && !closed ? ' <b style="color:var(--red)">overdue</b>' : '') + '</div>' : '') + '<div class="m"><span>' + esc(fmtDayShort(String(a.time).substring(0, 10)).replace(/ \d{4}$/, '') + ' ' + String(a.time).substring(11, 16)) + '</span>' + (closed ? '<span>Closed</span>' : '<u>Open</u>') + '</div></div>';
       }).join('') + '</div>';
   });
   $('mgrBody').innerHTML = h;
@@ -1868,11 +1871,11 @@ async function renderLog() {
     (j.limited ? '<p class="muted">Showing the latest ' + j.rows.length + '. Choose a shorter period to see the rest.</p>' : '') +
     '<div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Park</th><th>Check</th><th>Staff</th><th>Took</th><th>Fails</th>' + (F('SCORING') ? '<th>Score</th>' : '') + '<th>Distance</th><th>Flags</th></tr>' +
     j.rows.map(function (r) {
-      return '<tr class="click" onclick="showSub(\'' + esc(r.id) + '\')">' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(r.day)) + '</td>' : '') + '<td>' + esc(r.time) + '</td><td>' + esc(r.park) + '</td><td>' + esc(r.what) + '<div class="muted">' + esc(r.point) + '</div></td><td>' + esc(r.staff) + '</td><td>' + esc(fmtDur(r.duration)) + '</td><td>' + (String(r.fails) !== '0' && r.fails !== '' ? '<span class="flag">' + esc(r.fails) + '</span>' : '0') + '</td>' + (F('SCORING') ? '<td>' + (r.score === null || r.score === undefined ? '' : pctCell(r.score)) + '</td>' : '') + '<td>' + esc(r.distance ? r.distance + ' m' : '') + '</td><td class="flag">' + esc(r.flags) + '</td></tr>';
+      return '<tr class="click" onclick="showSub(\'' + esc(r.id) + '\')">' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(r.day)) + '</td>' : '') + '<td>' + esc(r.time) + '</td><td>' + esc(r.park) + '</td><td>' + esc(r.what) + '<div class="muted">' + esc(r.point) + '</div></td><td>' + esc(r.staff) + '</td><td>' + esc(fmtDur(r.duration)) + '</td><td>' + (String(r.fails) !== '0' && r.fails !== '' ? '<span class="flag">' + esc(r.fails) + '</span>' : '0') + '</td>' + (F('SCORING') ? '<td>' + (r.score === null || r.score === undefined ? '' : pctCell(r.score)) + '</td>' : '') + '<td>' + esc(r.distance ? distTxt(r.distance) : '') + '</td><td class="flag">' + esc(kmTxt(r.flags)) + '</td></tr>';
     }).join('') + '</table></div></div>';
   if (j.audit && j.audit.length) {
     h += '<div class="card"><h2>System log</h2><div class="scroll"><table class="tbl"><tr>' + (many ? '<th>Date</th>' : '') + '<th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr>' +
-      j.audit.map(function (a) { return '<tr>' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(a.day)) + '</td>' : '') + '<td>' + esc(a.time) + '</td><td>' + esc(a.who) + '</td><td>' + esc(a.action) + '</td><td>' + esc(a.detail) + '</td></tr>'; }).join('') + '</table></div></div>';
+      j.audit.map(function (a) { return '<tr>' + (many ? '<td style="white-space:nowrap">' + esc(fmtDayShort(a.day)) + '</td>' : '') + '<td>' + esc(a.time) + '</td><td>' + esc(a.who) + '</td><td>' + esc(a.action) + '</td><td>' + esc(kmTxt(a.detail)) + '</td></tr>'; }).join('') + '</table></div></div>';
   }
   $('mgrBody').innerHTML = h;
 }
@@ -1889,7 +1892,7 @@ async function showSub(id) {
   if (!j.ok) { $('infoBody').innerHTML = '<div class="err">' + esc(j.error) + '</div>'; return; }
   var s = j.sub;
   var h = '<h2>' + esc(s.what) + '</h2><p class="muted">' + esc(s.point) + ', ' + esc(s.park) + '. By ' + esc(s.staff) + '. Scanned ' + esc(String(s.scan).substring(11)) + ', submitted ' + esc(String(s.time).substring(11)) + ' (' + esc(fmtDur(s.duration)) + ').' +
-    (s.distance ? ' ' + esc(s.distance) + ' m from the park centre.' : '') + (s.score !== null && s.score !== undefined ? ' Score ' + esc(s.score) + '%.' : '') + '</p>' + (s.flags ? '<div class="err">' + esc(s.flags) + '</div>' : '');
+    (s.distance ? ' ' + esc(distTxt(s.distance)) + ' from the park centre.' : '') + (s.score !== null && s.score !== undefined ? ' Score ' + esc(s.score) + '%.' : '') + '</p>' + (s.flags ? '<div class="err">' + esc(kmTxt(s.flags)) + '</div>' : '');
   if (j.answers.length) {
     h += '<table class="tbl" style="margin-top:10px">' + j.answers.map(function (a) {
       return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.prompt) + (a.comment ? '<div class="muted">' + esc(a.comment) + '</div>' : '') + (a.photo ? '<div><button class="link" onclick="viewImg(\'' + esc(s.id) + '\',\'' + esc(a.no) + '\',this)">' + (a.answer === 'Signed' ? 'View signature' : 'View photo') + '</button></div>' : '') + '</td><td' + (a.result === 'FAIL' ? ' class="flag"' : '') + '>' + esc(a.answer) + '</td></tr>';
