@@ -273,6 +273,16 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:absolute;left:0;top:0;width:100%}header,footer{display:none}}
 /* v1.3.5.2: report printed as PDF */
 #printArea.rep .card{box-shadow:none;border:1px solid #d6dde4;break-inside:avoid;margin:0 0 10px}#printArea.rep .scroll{overflow:visible}#printArea.rep *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#printArea.rep h1{font:700 20px Poppins,Arial;margin:0 0 4px}
+
+/* v1.8.7.5: park tiles share one layout */
+.phd.ph2{flex-direction:column;align-items:stretch;gap:8px}
+.ph2 .phtop{display:flex;align-items:center;gap:10px;min-width:0}
+.ph2 .phname{flex:1;min-width:0}
+.ph2 h2{display:flex;align-items:center;gap:6px;white-space:nowrap}.ph2 h2 > span:first-child{overflow:hidden;text-overflow:ellipsis}
+.ph2 small{display:block;white-space:nowrap}
+.ph2 .pst{max-width:none;min-height:46px}
+.ph2 .stcs{flex-direction:row;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start}
+.ph2 .stc{flex:0 0 calc(50% - 2px);box-sizing:border-box;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis}
 </style>
 <style>/* v1.8.7.4: home screen with the logo on the left, start a check on the right */
 #vHome.hw{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;min-height:calc(100vh - 150px)}
@@ -1594,7 +1604,9 @@ function parkColor(id) {
 }
 function parkHead(p, sub, attn, status) {
   // v1.3.5.2: small "!" next to the name when the park needs attention, status badges under the name
-  return '<div class="phd" style="background:' + parkColor(p.id) + ';align-items:flex-start"><span class="pbadge">' + esc(p.id) + '</span><div style="flex:1;min-width:0"><h2>' + esc(p.name) + (attn ? '<span class="attn-tag" title="Needs attention">!</span>' : '') + '</h2><small>' + sub + '</small></div>' + (status ? '<div class="pst">' + status + '</div>' : '') + '</div>';
+  // v1.8.7.5: same layout in every tile: name on one line, hours under it, badges in a row of fixed height below
+  return '<div class="phd ph2" style="background:' + parkColor(p.id) + '"><div class="phtop"><span class="pbadge">' + esc(p.id) + '</span><div class="phname"><h2 title="' + esc(p.name) + '"><span>' + esc(p.name) + '</span>' + (attn ? '<span class="attn-tag" title="Needs attention">!</span>' : '') + '</h2><small>' + sub + '</small></div></div>' +
+    (status !== undefined ? '<div class="pst">' + (status || '') + '</div>' : '') + '</div>';
 }
 // v1.3.5.2: one status badge per part of the day, so a manager sees at a glance what is wrong
 // v1.3.5.5: weekly and monthly checks are not badged here, they are shown under the %
