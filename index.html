@@ -171,6 +171,14 @@ textarea{min-height:70px}
 @media(max-width:600px){.tplrow .grid3{grid-template-columns:1fr}}
 .fu{background:#fff7e6;border-left:4px solid #f28c00;padding:6px 8px;border-radius:6px;margin-top:6px;font-size:13px}
 button.busy{opacity:.6;pointer-events:none;cursor:progress}
+/* v1.8.7.7 daily completion report */
+.dcrb{width:auto!important;display:inline-block!important;margin:0 0 0 6px!important;padding:9px 14px!important}
+.dcrtop{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center;margin-top:12px}
+.dcr3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dcrbar{display:flex;height:8px;border-radius:5px;overflow:hidden;background:#e3e8ee;width:120px}.dcrbar i{display:block;height:100%}
+@media(max-width:700px){.dcrtop{grid-template-columns:1fr;justify-items:center}.dcr3{grid-template-columns:1fr 1fr 1fr;gap:6px}.dcr3 b{font-size:14px!important}
+.dcrt tr:first-child{display:none}.dcrt tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.dcrt td{border:0;padding:2px 0}
+.dcrt td:first-child{grid-column:1/-1;font-size:15px}.dcrt td:not(:first-child)::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}.dcrb{margin:6px 6px 0 0!important}}
 #mgrNav button:has(.lbadge){display:flex;align-items:center}
 .lbadge{margin-left:auto;padding-left:6px;flex-shrink:0;font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;line-height:14px}
 #mgrNav button .lbadge{margin-left:auto}#mgrNav button .pdot{flex-shrink:0}
@@ -402,7 +410,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
   <input type="file" id="photoInput" accept="image/*" capture="environment" class="hide">
   <div id="printArea"></div>
 </main>
-<footer>Maniax Park Checks v1.8.7.6 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
+<footer>Maniax Park Checks v1.8.7.7 TEST (Shruti) . Training copy, not live . View Emirates Sports Club LLC</footer>
 
 <div id="pinModal" class="modal hide">
   <div class="sheet">
@@ -455,7 +463,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbwS3H0fy9MTJ78NZE4C_iLinyfk4O3fo4z1Y1wOW4QUjn9HSlZNcEszooW3wOO20E7N/exec';
-var VERSION = '1.8.7.6-TEST';
+var VERSION = '1.8.7.7-TEST';
 var S = { boot: null, scan: null, answers: {}, energy: {}, photoTarget: null, pos: null, watchId: null, stream: null, scanning: false, mgr: null, mgrTab: 'dash', dashDate: null, dashOnlyProblems: false, pinMode: null, pin: '', busy: false };
 
 // ---------------------------------------------------------------- utilities
@@ -1166,13 +1174,23 @@ function renderReports() {
   S.rep = S.rep || { kind: 'thisweek', park: 'ALL' };
   S.rep.mode = S.rep.mode || 'internal';
   var insp = S.rep.mode === 'insp';
+  if (S.rep.mode === 'daily' && !F('DAILY_REPORT')) S.rep.mode = 'internal';
+  var daily = S.rep.mode === 'daily'; // v1.8.7.7
   var r = repRange(S.rep.kind) || [S.rep.from, S.rep.to];
   var parks = ((S.boot && S.boot.parks) || []).filter(function (p) { return roleRank(S.mgr.role) >= 3 || !S.mgr.park || S.mgr.park === 'ALL' || p.id === S.mgr.park; });
   var parkOpts = '<option value="ALL">All my parks</option>' + parks.map(function (p) { return '<option value="' + esc(p.id) + '"' + (S.rep.park === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
   var kinds = [['thisweek', 'This week'], ['lastweek', 'Last week'], ['thismonth', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
   // v1.8: the Inspection report is switched on (from the live portal): every checklist in full, item by item, with the action taken
-  var btns = '<div class="rbtns"><button class="rbtn' + (insp ? '' : ' on') + '" style="background:linear-gradient(120deg,#072E43,#064C73)" onclick="repInternal()"><b>Internal report</b><small>For management. Done, late and missed checks, repeat failures, staff, and what was done about problems. Printable as PDF.</small></button>' +
-    '<button class="rbtn' + (insp ? ' on' : '') + '" style="background:linear-gradient(120deg,#8a5a12,#EF8B1E)" onclick="repInspection()"><b>Inspection report</b><small>For Dubai Municipality or any inspector. Every checklist in full with the action taken on any problem. No internal flags. Printable as PDF.</small></button></div>';
+  var btns = '<div class="rbtns"><button class="rbtn' + (insp || daily ? '' : ' on') + '" style="background:linear-gradient(120deg,#072E43,#064C73)" onclick="repInternal()"><b>Internal report</b><small>For management. Done, late and missed checks, repeat failures, staff, and what was done about problems. Printable as PDF.</small></button>' +
+    '<button class="rbtn' + (insp ? ' on' : '') + '" style="background:linear-gradient(120deg,#8a5a12,#EF8B1E)" onclick="repInspection()"><b>Inspection report</b><small>For Dubai Municipality or any inspector. Every checklist in full with the action taken on any problem. No internal flags. Printable as PDF.</small></button>' +
+    (F('DAILY_REPORT') ? '<button class="rbtn' + (daily ? ' on' : '') + '" style="background:linear-gradient(120deg,#0f5e3a,#3b9a3f)" onclick="repDaily()"><b>Daily completion report</b><small>For the owners. Yesterday\'s completion rate per park, emailed as a PDF every morning.</small></button>' : '') + '</div>';
+  if (daily) { // v1.8.7.7
+    var yd = shiftDayC(todayDubai(), -1);
+    $('mgrBody').innerHTML = btns + '<div class="card"><h2>Daily completion report</h2><div class="grid2"><div><label for="dcrDay">Day</label><input type="date" id="dcrDay" max="' + todayDubai() + '" value="' + esc(S.rep.dcrDay || yd) + '"></div>' +
+      '<div><label for="repPark">Park</label><select id="repPark">' + parkOpts + '</select></div></div>' +
+      '<button class="btn b-orange" onclick="runDaily()">Show report</button><p class="muted" style="margin-top:8px">The same report is emailed as a PDF every morning for yesterday, to the list on the Rules page. Everything due that day counts, including weekly and monthly checks that closed that day and office checklists. A park passes at 100%. Only live parks.</p></div><div id="repOut"></div>';
+    return;
+  }
   $('mgrBody').innerHTML = btns + '<div class="card"><h2>' + (insp ? 'Inspection report' : 'Internal report') + '</h2><div class="grid2"><div><label for="repKind">Period</label><select id="repKind" onchange="repKindChange()">' +
     kinds.map(function (k) { return '<option value="' + k[0] + '"' + (S.rep.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>' +
     '<div><label for="repPark">Park</label><select id="repPark">' + parkOpts + '</select></div></div>' +
@@ -1181,7 +1199,76 @@ function renderReports() {
       '<button class="btn b-orange" onclick="runReport()">Show report</button><p class="muted" style="margin-top:8px">Up to 62 days. Weekly and monthly checks are shown in their own section, not in the %.</p>') +
     '<div class="recmore"><a onclick="repItemsExcel()">Download every check, item by item (Excel, up to 31 days)</a></div></div><div id="repOut"></div>';
 }
-function repInternal() { if (S.rep.mode !== 'internal') { S.rep.mode = 'internal'; renderReports(); } var o = $('repOut'); if (o) o.scrollIntoView({ behavior: 'smooth' }); }
+// ---- v1.8.7.7 daily completion report
+function repDaily() { S.rep.mode = 'daily'; renderReports(); runDaily(); }
+function shiftDayC(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().substring(0, 10); }
+async function runDaily() {
+  var day = $('dcrDay').value, park = $('repPark').value;
+  if (!day) return;
+  S.rep.dcrDay = day; S.rep.park = park;
+  $('repOut').innerHTML = LOADING;
+  var j = await api('completion', { session: S.mgr.session, date: day, park: park });
+  if (!j || !$('repOut')) return;
+  if (!j.ok) { $('repOut').innerHTML = '<div class="card err">' + esc(j.error) + '</div>'; return; }
+  S.dcr = j;
+  $('repOut').innerHTML = drawDaily(j);
+}
+function dcrDonut(t, pct) {
+  var size = 190, st = 22, r = (size - st) / 2, c = 2 * Math.PI * r, tot = t.due || 1, off = 0, s = '';
+  if (!t.due) s = '<circle cx="95" cy="95" r="' + r + '" fill="none" stroke="#e3e8ee" stroke-width="' + st + '"/>';
+  [[t.ontime, '#1f6fbf'], [t.late, '#39b6f2'], [t.missed, '#c62828']].forEach(function (x) {
+    if (!x[0]) return; var ln = c * x[0] / tot;
+    s += '<circle cx="95" cy="95" r="' + r + '" fill="none" stroke="' + x[1] + '" stroke-width="' + st + '" stroke-dasharray="' + ln.toFixed(1) + ' ' + (c - ln).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 95 95)"/>'; off += ln;
+  });
+  return '<svg width="190" height="190" viewBox="0 0 190 190">' + s + '<text x="95" y="92" text-anchor="middle" font-size="28" font-weight="800" fill="#072E43" font-family="Poppins,Arial">' + (pct === null ? '-' : pct.toFixed(2) + '%') + '</text><text x="95" y="114" text-anchor="middle" font-size="12" fill="#5b6b7a" font-family="Poppins,Arial">Completion rate</text></svg>';
+}
+function dcrLine(tr) {
+  if (tr.length < 2) return '<p class="muted">Not enough days yet.</p>';
+  var w = innerWidth < 700 ? 420 : 900, hh = 170, pad = 34, vals = tr.map(function (t) { return t.pct === null ? null : t.pct; });
+  var lo = Math.max(0, Math.floor(Math.min.apply(null, vals.filter(function (v) { return v !== null; }).concat([100])) / 10) * 10 - 10), hi = 100;
+  var X = function (i) { return pad + i * (w - pad * 2) / (tr.length - 1); }, Y = function (v) { return hh - 24 - (v - lo) / (hi - lo) * (hh - 44); };
+  var pts = [], dots = '', labs = '', grid = '';
+  [lo, Math.round((lo + hi) / 2), hi].forEach(function (g) { grid += '<line x1="' + pad + '" x2="' + (w - pad) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="#e3e8ee"/><text x="0" y="' + (Y(g) + 4) + '" font-size="11" fill="#8a96a3">' + g + '%</text>'; });
+  tr.forEach(function (t, i) {
+    labs += '<text x="' + X(i) + '" y="' + (hh - 6) + '" text-anchor="middle" font-size="11" fill="#8a96a3">' + parseInt(t.day.substring(8), 10) + '</text>';
+    if (t.pct === null) return; pts.push(X(i).toFixed(1) + ',' + Y(t.pct).toFixed(1));
+    dots += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(t.pct).toFixed(1) + '" r="4" fill="#1f6fbf"><title>' + esc(t.day) + ': ' + t.pct + '%</title></circle>';
+  });
+  return '<svg viewBox="0 0 ' + w + ' ' + hh + '" width="100%" style="display:block;font-family:Poppins,Arial">' + grid + '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#1f6fbf" stroke-width="2.5"/>' + dots + labs + '</svg>';
+}
+function drawDaily(j) {
+  var t = j.total, due = t.due || 1, f2 = function (a) { return (a * 100 / due).toFixed(2) + '%'; };
+  var pc = function (a, b) { return a + ' (' + (b ? Math.round(a * 100 / b) : 0) + '%)'; };
+  var leg = function (col, a, txt) { return '<div style="border-left:5px solid ' + col + ';padding:6px 10px"><b style="font-size:18px">' + f2(a) + ' (' + a + ')</b><div class="muted">' + txt + '</div></div>'; };
+  var box = function (v, txt) { return '<div class="pbox" style="margin:0"><b style="font-size:20px">' + v + '</b><div class="muted">' + txt + '</div></div>'; };
+  var sbar = function (r) { return '<div class="dcrbar"><i style="width:' + (r.ontime * 100 / r.due) + '%;background:#1f6fbf"></i><i style="width:' + (r.late * 100 / r.due) + '%;background:#39b6f2"></i><i style="width:' + (r.missed * 100 / r.due) + '%;background:#c62828"></i></div>'; };
+  var rows = j.rows.map(function (r) {
+    var ok = r.ontime + r.late === r.due;
+    return '<tr><td data-l=""><b>' + esc(r.name) + '</b></td><td data-l="Complete">' + (r.ontime + r.late) + ' of ' + r.due + ' (' + Math.round(r.pct) + '%)</td><td data-l="On time">' + pc(r.ontime, r.due) + '</td><td data-l="Late">' + pc(r.late, r.due) + '</td>' +
+      '<td data-l="Missed"' + (r.missed ? ' style="color:var(--red);font-weight:600"' : '') + '>' + pc(r.missed, r.due) + '</td><td data-l="Summary">' + sbar(r) + '</td><td data-l="Result"><span class="chip ' + (ok ? 's-DONE' : 's-MISSED') + '">' + (ok ? 'Pass' : 'Not passed') + '</span></td></tr>';
+  }).join('');
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">' + esc(j.longDay) + '</h2><div>' +
+    '<button class="btn b-light dcrb" onclick="dcrPdf()">Download PDF</button>' + (j.canEmail ? '<button class="btn b-light dcrb" onclick="dcrEmail()">Email it now</button>' : '') + '</div></div>' +
+    '<div class="dcrtop">' + dcrDonut(t, j.pct) + '<div><div class="dcr3">' + leg('#1f6fbf', t.ontime, 'Done on time') + leg('#39b6f2', t.late, 'Done late') + leg('#c62828', t.missed, 'Missed') + '</div>' +
+    '<div class="dcr3" style="margin-top:12px">' + box(t.due, 'Checks due') + box(j.passed + ' of ' + j.rows.length, 'Parks at 100% (pass)') + box(t.ontime + t.late, 'Checks done') + '</div></div></div>' +
+    '<h3 style="margin-top:18px">Completion rate, last ' + j.trend.length + ' days</h3>' + dcrLine(j.trend) +
+    '<h3 style="margin-top:14px">By park</h3>' + (rows ? '<table class="tbl dcrt"><tr><th>Park</th><th>Complete</th><th>On time</th><th>Late</th><th>Missed</th><th>Summary</th><th>Result</th></tr>' + rows + '</table>' : '<p class="muted">No checks were due at live parks on this day.</p>') + '</div>';
+}
+function alertBox(t) { $('infoBody').innerHTML = '<h2>Daily completion report</h2><p>' + esc(t) + '</p>'; show('infoModal'); }
+async function dcrPdf() {
+  var j = await api('completionPdf', { session: S.mgr.session, date: S.rep.dcrDay, park: S.rep.park });
+  if (!j || !j.ok) { alertBox((j && j.error) || 'Could not make the PDF.'); return; }
+  var bin = atob(j.b64), arr = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' })); a.download = j.name;
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+async function dcrEmail() {
+  var j = await api('completionEmail', { session: S.mgr.session, date: S.rep.dcrDay });
+  if (!j || !j.ok) { alertBox((j && j.error) || 'Could not send.'); return; }
+  alertBox(j.to.length ? (j.muted ? 'TEST copy: email is switched off, so nothing was sent. It would go to ' : 'Sent to ') + j.to.join(', ') + '.' : 'Nobody to send to: add emails under Daily report to on the Rules page.');
+}
+function repInternal() { if (S.rep.mode !== 'internal' || $('dcrDay')) { S.rep.mode = 'internal'; renderReports(); } var o = $('repOut'); if (o) o.scrollIntoView({ behavior: 'smooth' }); }
 function repInspection() { if (S.rep.mode !== 'insp') { S.rep.mode = 'insp'; renderReports(); } }
 // v1.8: reads the period and park from the form, for the records based reports
 function repInputs() {
@@ -2192,7 +2279,7 @@ async function renderSettings(mode, parkId) {
   var h = '<div class="card"><h2>Season mode</h2><p class="muted">Summer mode turns off the 24 C setpoint rule and the AC on with no customers rule so parks can pre-cool. AC off with customers in is always checked.</p>' +
     '<div class="yn" style="margin-top:10px"><button class="' + (s.SEASON_MODE !== 'SUMMER' ? 'on y' : 'y') + '" onclick="saveSeason(\'WINTER\')">WINTER</button><button class="' + (s.SEASON_MODE === 'SUMMER' ? 'on na' : 'na') + '" onclick="saveSeason(\'SUMMER\')">SUMMER</button></div></div>';
   var keys = ['AC_MIN_SETPOINT_WINTER', 'FRIDGE_MAX_C', 'FREEZER_MAX_C', 'STEPHEN_EMAIL', 'MARTIN_EMAIL', 'OPEN_EARLY_MIN', 'OPEN_DUE_MIN', 'OPEN_LATE_MIN', 'CLOSE_START_MIN', 'CLOSE_GRACE_MIN', 'CLOSE_LATE_MIN',
-    'ROUND_AFTER_OPEN_MIN', 'ROUND_EVERY_MIN', 'ROUND_WINDOW_MIN', 'ROUND_LATE_MIN', 'MIN_CHECKLIST_SEC', 'MIN_SEC_PER_ITEM', 'SUCCESSION_SEC', 'ENERGY_SUCCESSION_SEC', 'SCAN_MAX_AGE_MIN', 'SUMMARY_HOUR', 'ALERTS_START'];
+    'ROUND_AFTER_OPEN_MIN', 'ROUND_EVERY_MIN', 'ROUND_WINDOW_MIN', 'ROUND_LATE_MIN', 'MIN_CHECKLIST_SEC', 'MIN_SEC_PER_ITEM', 'SUCCESSION_SEC', 'ENERGY_SUCCESSION_SEC', 'SCAN_MAX_AGE_MIN', 'SUMMARY_HOUR', 'ALERTS_START', 'DAILY_REPORT_TO', 'DAILY_REPORT_HOUR'];
   h += '<div class="card"><h2>Rules</h2>' + keys.map(function (k) { return '<label for="set_' + k + '">' + esc(k.replace(/_/g, ' ').toLowerCase()) + '</label><input id="set_' + k + '" value="' + esc(s[k]) + '">'; }).join('') +
     '<button class="btn b-orange" onclick="saveRules()">Save rules</button></div>';
   h += '<div class="card"><h2>Extra features</h2><p class="muted">Each one stays off until it is approved. Switching one on or off changes nothing else, and no data is lost.</p>' +
@@ -2210,7 +2297,8 @@ var FEATURE_LIST = [
   ['EMPLOYEE_ID', 'Employee ID', 'The company employee number on the Staff page.'],
   ['RANKING', 'Park ranking', 'Sort the dashboard park cards by % done.'],
   ['SCORING', 'Scoring and points', 'Each checklist gets a score (% of items OK) in the Log and Reports, and staff points (1 per on-time check).'],
-  ['LOGBOOK', 'Logbook', 'Shift handover notes per park. Staff read and add notes from the home screen with their PIN; managers use the Logbook page.']
+  ['LOGBOOK', 'Logbook', 'Shift handover notes per park. Staff read and add notes from the home screen with their PIN; managers use the Logbook page.'],
+  ['DAILY_REPORT', 'Daily completion report', 'A Daily completion report in Reports, and a PDF of yesterday\'s report emailed every morning to the list under Daily report to (Rules).']
 ];
 async function setFeature(k, v) {
   var j = await api('settingsSave', { session: S.mgr.session, settings: (function () { var o = {}; o['FEAT_' + k] = v; return o; })() });
